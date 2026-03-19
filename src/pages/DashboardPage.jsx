@@ -1,0 +1,577 @@
+import { useState } from "react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
+  PieChart, Pie,LabelList ,
+} from "recharts";
+import { Card, SectionHeader, Badge, Avatar, Sparkline, PageWrapper, Select } from "../components/shared";
+import { kpiCards, monthlyRevenue, saleReport, recentActivities, 
+  rentalApplications,emAndamentoGauge,descartePorMotivo, 
+  unidadesFinalizacao,pipeOperacional 
+} from "../data/mockData";
+import buildingImg from "../assets/Imagens/bgreate_nova_suica.jpeg";
+
+import { useNegocios }    from "../hooks/useNegocios";
+import { useKpiAbertura } from "../hooks/useKpiAbertura";
+import { useKpiEmAndamento } from "../hooks/useKpiEmAndamento";
+import { useKpiAprovado } from "../hooks/useKpiAprovado";
+import { useKpiEmitido } from "../hooks/useKpiEmitido";
+import { useGraficoBancos } from "../hooks/useGraficoBancos";
+import { useGraficoPipe } from "../hooks/useGraficoPipe";
+import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
+import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
+import { useTabelaClientes } from "../hooks/useTabelaClientes";
+
+function KPICard({ icon, label, value, qty, delta, up }) {
+  return (
+    <Card style={{}}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{icon}</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
+        </div>
+        <span style={{
+          fontSize: 11, fontWeight: 700,
+          color: up ? "var(--green-text)" : "var(--red-text)",
+          background: up ? "var(--green-light)" : "var(--red-light)",
+          borderRadius: 20, padding: "2px 8px",
+        }}>
+          {up ? "▲" : "▼"} {delta}
+        </span>
+      </div>
+
+      {/* Valor principal */}
+      <div style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1 }}>
+        {value}
+      </div>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: "var(--border-light)", margin: "6px 0" }} />
+
+      {/* Footer: quantidade + sparkline */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div>
+          <div style={{ fontSize: 8, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Quantidade</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--blue)" }}>{qty}</div>
+        </div>
+        <Sparkline up={up} />
+      </div>
+    </Card>
+  );
+}
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: "#1e293b", color: "white", borderRadius: 8, padding: "8px 12px", fontSize: 12 }}>
+      <div style={{ fontWeight: 600 }}>{label} 2024</div>
+      <div>${(payload[0].value * 70).toLocaleString()}</div>
+    </div>
+  );
+};
+function GaugeCard({ percent, value, count }) {
+  const r = 54;
+  const circ = Math.PI * r; // semicírculo
+  const fill = (percent / 100) * circ;
+
+  return (
+    <Card style={{}}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>🏠</span>
+        <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 0" }}>
+        <svg width="130" height="72" viewBox="0 0 130 72">
+         {/* Trilha */}
+<path
+  d="M 10 70 A 55 55 0 0 1 120 70"
+  fill="none" stroke="#dbeafe" strokeWidth="18" strokeLinecap="round"
+/>
+{/* Progresso */}
+<path
+  d="M 10 70 A 55 55 0 0 1 120 70"
+  fill="none" stroke="#3b82f6" strokeWidth="18" strokeLinecap="round"
+  strokeDasharray={`${(percent / 100) * 172} 172`}
+/>
+          {/* Texto % */}
+          <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#3b82f6">
+            {percent}%
+          </text>
+        </svg>
+      </div>
+
+     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
+  <span style={{ fontSize: 20, color: "#000" }}>{value}</span>
+  <span style={{
+    background: "var(--border)", color: "var(--text-secondary)",
+    borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 600,
+  }}>{count}</span>
+</div>
+    </Card>
+  );
+}
+
+function FunnelChart({ data }) {
+  const fmt = v => {
+    if (v >= 1000000) return `R$ ${(v / 1000000).toFixed(1)} mi`;
+    if (v >= 1000)    return `R$ ${(v / 1000).toFixed(1)} mil`;
+    return `R$ 0,00`;
+  };
+
+  const total = data.length;
+
+  return (
+    <Card>
+      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>PIPE Operacional</div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
+        {data.map((item, i) => {
+          const topW     = 100 - (i / total) * 68;
+          const botW     = 100 - ((i + 1) / total) * 68;
+          const t        = i / (total - 1);
+          const r        = Math.round(0   + 179 * t);
+          const g        = Math.round(58  + 154 * t);
+          const b        = Math.round(93  + 139 * t);
+          const color    = `rgb(${r},${g},${b})`;
+          const textColor = t > 0.5 ? "#003a5d" : "white";
+          const leftClip  = ((topW - botW) / 2 / topW) * 100;
+          const rightClip = 100 - leftClip;
+
+          return (
+            <div key={item.fase}
+              title={`${item.fase}: ${fmt(item.total)} | ${item.qty}`}
+              style={{
+                width: `${topW}%`, height: 40, background: color,
+                clipPath: `polygon(${leftClip.toFixed(1)}% 100%, ${rightClip.toFixed(1)}% 100%, 100% 0%, 0% 0%)`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: "default", transition: "filter 0.15s",
+              }}
+              onMouseEnter={e => e.currentTarget.style.filter = "brightness(1.12)"}
+              onMouseLeave={e => e.currentTarget.style.filter = "none"}
+            >
+              <span style={{
+                fontSize: 11, fontWeight: 600, color: textColor,
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                maxWidth: "90%", userSelect: "none",
+              }}>
+                {item.fase} — {fmt(item.total)} | {item.qty}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function DonutBancos({ data }) {
+  const [active, setActive] = useState(null);
+  const total = data.reduce((s, d) => s + d.qty, 0);
+  const item  = active ?? data[0];
+
+  return (
+    <Card>
+      <SectionHeader title="Distribuição por Banco" />
+      <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+
+        {/* Donut */}
+        <div style={{ position: "relative", flexShrink: 0 }}>
+          <PieChart width={180} height={180}>
+            <Pie
+              data={data}
+              cx={90} cy={90}
+              innerRadius={54} outerRadius={80}
+              dataKey="value"
+              paddingAngle={2}
+              onMouseEnter={(_, i) => setActive(data[i])}
+              onMouseLeave={() => setActive(null)}
+            >
+              {data.map((entry, i) => (
+                <Cell
+                  key={i}
+                  fill={entry.color}
+                  opacity={active && active.name !== entry.name ? 0.4 : 1}
+                  style={{ cursor: "pointer", outline: "none" }}
+                />
+              ))}
+            </Pie>
+          </PieChart>
+
+          {/* Centro */}
+          <div style={{
+            position: "absolute", inset: 0,
+            display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center",
+            pointerEvents: "none",
+          }}>
+            <div style={{ fontSize: 18, fontWeight: 700, color: item?.color }}>
+              {item ? Math.round((item.qty / total) * 100) : 0}%
+            </div>
+            <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", maxWidth: 60 }}>
+              {item?.name}
+            </div>
+          </div>
+        </div>
+
+        {/* Legenda */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+          {data.map(d => (
+            <div key={d.name}
+              onMouseEnter={() => setActive(d)}
+              onMouseLeave={() => setActive(null)}
+              style={{
+                display: "flex", alignItems: "center", gap: 8,
+                cursor: "pointer", opacity: active && active.name !== d.name ? 0.4 : 1,
+                transition: "opacity 0.15s",
+              }}
+            >
+              <div style={{ width: 8, height: 8, borderRadius: 2, background: d.color, flexShrink: 0 }} />
+              <span style={{ fontSize: 12, flex: 1, color: "var(--text-secondary)" }}>{d.name}</span>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{d.qty}</span>
+              <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 80, textAlign: "right" }}>{d.formatted}</span>
+            </div>
+          ))}
+        </div>
+
+      </div>
+    </Card>
+  );
+}
+
+
+function BarraPipe({ data }) {
+  const fmt = v => v >= 1000000
+    ? `R$ ${(v/1000000).toFixed(1)}mi`
+    : `R$ ${(v/1000).toFixed(0)}k`;
+
+  return (
+    <Card style={{ flex: 2 }}>
+      <SectionHeader title="PIPE por Estágio" />
+      <ResponsiveContainer width="100%" height={220}>
+        <BarChart data={data} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
+          <XAxis
+            dataKey="label"
+            axisLine={false} tickLine={false}
+            tick={{ fontSize: 10, fill: "#94a3b8" }}
+            angle={-35} textAnchor="end" interval={0}
+          />
+          <YAxis
+            axisLine={false} tickLine={false}
+            tick={{ fontSize: 10, fill: "#94a3b8" }}
+            tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}
+          />
+        <Tooltip
+  formatter={(v, _, props) => [
+    `${props.payload.qty} negócios · ${fmt(props.payload.total)}`,
+    props.payload.label,
+  ]}
+  contentStyle={{
+    background: "white",
+    border: "1px solid var(--border-light)",
+    borderRadius: 8,
+    color: "var(--text-primary)",
+    fontSize: 12,
+    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+  }}
+  labelStyle={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}
+  itemStyle={{ color: "var(--text-secondary)" }}
+  cursor={{ fill: "var(--border-light)" }}
+/>
+          <Bar dataKey="qty" radius={[6, 6, 0, 0]}>
+            {data.map((entry, i) => (
+              <Cell key={i} fill={entry.descarte ? "#ef4444" : "#003a5d"} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </Card>
+  );
+}
+
+
+function DescartePorMotivo({ data }) {
+  const { total, items } = data;
+  const max = items[0]?.qty || 1;
+
+  const fmt = v => v.toLocaleString("pt-BR", {
+    style: "currency", currency: "BRL", maximumFractionDigits: 2,
+  });
+
+  return (
+    <Card style={{ flex: 1 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>Descarte por Motivo</div>
+        <div style={{
+          display: "flex", alignItems: "center", gap: 6,
+          background: "var(--red-light)", color: "var(--red-text)",
+          borderRadius: 8, padding: "4px 10px", fontSize: 12, fontWeight: 600,
+        }}>
+          🗑 Total: {total}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {items.map((item, i) => {
+          const pct = (item.qty / max) * 100;
+          return (
+            <div key={item.motivo}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+                <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{item.motivo}</span>
+                <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                  {item.qty} · {fmt(item.total)}
+                </span>
+              </div>
+              <div style={{ height: 8, background: "var(--border-light)", borderRadius: 99 }}>
+                <div style={{
+                  height: 8, borderRadius: 99,
+                  width: `${pct}%`,
+                  background: i === 0
+                    ? "linear-gradient(90deg, #ef4444, #f87171)"
+                    : i === 1
+                    ? "linear-gradient(90deg, #f97316, #fb923c)"
+                    : "linear-gradient(90deg, #3b82f6, #60a5fa)",
+                  transition: "width 0.6s ease",
+                }} />
+              </div>
+            </div>
+          );
+        })}
+
+        {items.length === 0 && (
+          <div style={{ textAlign: "center", padding: "20px 0", color: "var(--text-muted)", fontSize: 13 }}>
+            Nenhum descarte encontrado
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function TabelaClientes({ data }) {
+  return (
+    <Card style={{ flex: 2 }}>
+      <SectionHeader title="Clientes" action={
+        <button style={{ border: "1px solid var(--border)", borderRadius: 8, padding: "6px 14px", background: "white", fontSize: 12, color: "var(--text-secondary)", cursor: "pointer", fontWeight: 500 }}>
+          Ver todos →
+        </button>
+      } />
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+       <thead>
+  <tr style={{ borderBottom: "1px solid var(--border-light)" }}>
+    {["Cliente", "Valor", "Status", "Banco", "Último Comentário"].map(h => (
+      <th key={h} style={{ textAlign: "left", padding: "8px 12px", fontSize: 11, color: "var(--text-muted)", fontWeight: 600 }}>{h}</th>
+    ))}
+  </tr>
+</thead>
+<tbody>
+  {data.map((row, i) => (
+    <tr key={row.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
+      <td style={{ padding: "11px 12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Avatar
+            initials={row.title.split(" ").slice(0, 2).map(n => n[0]).join("").toUpperCase()}
+            color={`hsl(${i * 47 + 190}, 65%, 55%)`}
+            size={30}
+          />
+          <span style={{ fontSize: 12, fontWeight: 500, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {row.title}
+          </span>
+        </div>
+      </td>
+      <td style={{ padding: "11px 12px" }}>
+        <span style={{ background: "var(--blue-light)", color: "var(--blue)", borderRadius: 6, padding: "3px 10px", fontSize: 12, fontWeight: 600 }}>
+          {row.formatted}
+        </span>
+      </td>
+      <td style={{ padding: "11px 12px" }}><Badge label={row.status} /></td>
+      <td style={{ padding: "11px 12px", fontSize: 12, color: "var(--text-secondary)" }}>{row.banco}</td>
+      <td style={{ padding: "11px 12px", fontSize: 12, color: "var(--text-secondary)", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {row.comentario}
+      </td>
+    </tr>
+  ))}
+</tbody>
+      </table>
+    </Card>
+  );
+}
+
+export default function DashboardPage() {
+  const [chartPeriod, setChartPeriod] = useState("Monthly");
+  
+  const { negocios, loading, error } = useNegocios();
+  //cards
+  const abertura = useKpiAbertura(negocios);
+  const emAndamento = useKpiEmAndamento(negocios);
+  const aprovado = useKpiAprovado(negocios);
+  const emitido = useKpiEmitido(negocios, aprovado.filtered ?? []);
+
+  //visão volume por banco
+  const bancos = useGraficoBancos(negocios);
+
+  //visão pipe
+  const pipe = useGraficoPipe(negocios);
+
+  //visão funil
+  const pipeOperacional = useGraficoPipeOperacional(negocios);
+
+  //visão descarte
+  const descarte = useGraficoDescarte(negocios)
+
+  //tabela clientes
+  const clientes = useTabelaClientes(negocios);
+
+  return (
+    <PageWrapper>
+      {/* Promo + KPI row */}
+      <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+      {/* Property Feature Card */}
+      <Card style={{
+        background: "linear-gradient(160deg, #003a5d 0%, #003a5d 55%, #3b82f6 100%)",
+        color: "white", minWidth: 380, 
+        display: "flex", flexDirection: "column", justifyContent: "space-between",
+        overflow: "hidden", position: "relative",
+        boxShadow: "0 4px 20px rgba(30,58,138,0.35)",
+      }} padding="22px 24px">
+
+        <div style={{
+          position: "absolute", inset: 0,
+          background: `url(${buildingImg}) center/cover`,
+          opacity: 0.18,
+        }} />
+
+        <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+            <span style={{ background: "rgba(255,255,255,0.15)", borderRadius: 20, padding: "3px 10px", fontSize: 10, fontWeight: 700, letterSpacing: "0.05em" }}></span>
+          </div>
+          <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.25, marginBottom: 4 }}>
+            B.Great Nova Suíça
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, opacity: 0.75, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><path d="M5.5 0C2.46 0 0 2.46 0 5.5c0 3.85 5.5 7.5 5.5 7.5S11 9.35 11 5.5C11 2.46 8.54 0 5.5 0zm0 7.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fill="currentColor"/></svg>
+            Aos pés do Nova Suíça
+          </div>
+          <div style={{ fontSize: 11, opacity: 0.82, lineHeight: 1.55, marginBottom: 16 }}>
+            Apartamentos práticos e modernos de 2 e 3 suítes, com plantas entre 74 e 90m². A 3 minutos do Parque Vaca Brava.
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 8px" }}>
+            {[
+              { icon: <AreaIcon />,  label: "74 a 90m²"     },
+              { icon: <BedIcon />,   label: "2 e 3 Quartos" },
+              { icon: <SuiteIcon />, label: "2 e 3 Suítes"  },
+              { icon: <CarIcon />,   label: "1 e 2 Vagas"   },
+            ].map(s => (
+              <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <div style={{ opacity: 0.85, flexShrink: 0 }}>{s.icon}</div>
+                <span style={{ fontSize: 11, fontWeight: 500 }}>{s.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+       <a  href="https://bambui.com.br/lancamento/bgreat-nova-suica/"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          marginTop: 18, background: "var(--amber)", color: "white",
+          borderRadius: 8, padding: "9px 20px", fontWeight: 700, fontSize: 13,
+          cursor: "pointer", width: "fit-content", position: "relative",
+          display: "inline-block", textDecoration: "none",
+        }}
+      >Saiba mais</a>
+      </Card>
+        {/* KPI Cards */}
+              
+     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, flex: 1 }}>
+  <KPICard
+    icon="💰"
+    label="Abertura"
+    value={loading ? "..." : abertura.formatted}
+    qty={loading ? "-" : abertura.qty}
+    delta=""
+    up={true}
+  />
+  <GaugeCard
+    percent={emAndamento.percent}
+    value={emAndamento.formatted}
+    count={emAndamento.qty}
+  />
+  <KPICard
+    icon="🏢"
+    label="Aprovado"
+    value={loading ? "..." : aprovado.formatted}
+    qty={loading ? "-" : aprovado.qty}
+    delta={loading ? "" : aprovado.delta}
+    up={true}
+  />
+  <KPICard
+    icon="✅"
+    label="Emitido"
+    value={loading ? "..." : emitido.formatted}
+    qty={loading ? "-" : emitido.qty}
+   delta={loading ? "" : emitido.delta}
+    up={true}
+  />
+</div>
+      </div>
+
+
+
+      {/* Charts row */}
+      <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+        {/* Bar Chart */}
+
+ {/* Donut Chart */}
+       <DonutBancos data={bancos} />
+
+      
+      <BarraPipe data={pipe} />
+
+
+       
+      </div>
+   
+
+
+ {/* Descarte + Finalizações */}
+    <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+ {/* PIPE Operacional */}
+        <div style={{ flex: 1, minWidth: 320 }}>
+          <FunnelChart data={pipeOperacional} />
+        </div>
+
+      {/* Descarte por Motivo */}
+     <DescartePorMotivo data={descarte} />
+
+     
+
+    </div>
+
+
+      {/* Table + Activities */}
+      <div style={{ display: "flex", gap: 16 }}>
+
+        
+        {/* Table */}
+      <TabelaClientes data={clientes} />
+             
+      </div>
+     
+    </PageWrapper>
+  );
+}
+const s = { width: 20, height: 20, fill: "none", stroke: "white", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
+
+function AreaIcon() {
+  return <svg viewBox="0 0 24 24" {...s}><path d="M3 3h7v7H3zM3 14h7v7H3zM14 3h7v7h-7z"/><path d="M14 17.5h3m0 0v-3m0 3 3.5-3.5"/></svg>;
+}
+function BedIcon() {
+  return <svg viewBox="0 0 24 24" {...s}><path d="M3 9V19M3 14h18M21 9v10M7 9a2 2 0 1 1 4 0"/><rect x="3" y="7" width="18" height="7" rx="1"/></svg>;
+}
+function SuiteIcon() {
+  return <svg viewBox="0 0 24 24" {...s}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v5m8-5v5"/></svg>;
+}
+function CarIcon() {
+  return <svg viewBox="0 0 24 24" {...s}><path d="M5 11l1.5-4.5h11L19 11"/><rect x="2" y="11" width="20" height="7" rx="1"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>;
+}
