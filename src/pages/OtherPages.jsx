@@ -2,7 +2,14 @@
 import { Card, PageWrapper } from "../components/shared";
 import { historyItems } from "../data/mockData";
 import { useAuth } from "../features/auth/AuthContext";
-import { getUserProfile, saveUserProfile } from "../features/auth/userProfile";
+import {
+  ensureCurrentUserDocument,
+  getPerfilLabel,
+  USER_PROFILE_OPTIONS,
+  saveUserProfileRecord,
+  subscribeCurrentUserRecord,
+  subscribeUsersCollection,
+} from "../features/auth/userDirectory";
 
 // History
 export function HistoryPage() {
@@ -209,18 +216,122 @@ export function PricingPage() {
 export function SettingsPage() {
   const { currentUser } = useAuth();
   const email = currentUser?.email ?? "";
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [currentUserProfile, setCurrentUserProfile] = useState(null);
+  const [currentUserProfileLoading, setCurrentUserProfileLoading] = useState(true);
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState("");
+  const [editingUser, setEditingUser] = useState(null);
+  const [editPerfil, setEditPerfil] = useState(3);
+
+  const canManageUsers = (currentUserProfile?.perfil || 0) === 1;
 
   useEffect(() => {
-    const profile = getUserProfile(currentUser);
-    setFullName(profile.fullName || "");
-    setPhone(profile.phone || "");
+    if (!currentUser?.uid) {
+      setCurrentUserProfile(null);
+      setCurrentUserProfileLoading(false);
+      return () => {};
+    }
+
+    setCurrentUserProfileLoading(true);
+    const unsubscribe = subscribeCurrentUserRecord(
+      currentUser.uid,
+      (profile) => {
+        setCurrentUserProfile(profile);
+        setCurrentUserProfileLoading(false);
+      },
+      () => {
+        setCurrentUserProfile(null);
+        setCurrentUserProfileLoading(false);
+      }
+    );
+
+    ensureCurrentUserDocument(currentUser).catch(() => {
+      // noop
+    });
+
+    return () => unsubscribe();
   }, [currentUser]);
 
-  function handleSaveProfile() {
-    saveUserProfile(currentUser, { fullName, phone });
+  useEffect(() => {
+    if (currentUserProfileLoading) {
+      setUsersLoading(true);
+      setUsersError("");
+      return () => {};
+    }
+
+    if (!canManageUsers) {
+      setUsers([]);
+      setUsersLoading(false);
+      setUsersError("");
+      return () => {};
+    }
+
+    setUsersLoading(true);
+    setUsersError("");
+
+    const unsubscribe = subscribeUsersCollection(
+      (data) => {
+        setUsers(data);
+        setUsersLoading(false);
+        setUsersError("");
+      },
+      (error) => {
+        if (error?.code === "permission-denied") {
+          setUsers([]);
+          setUsersError("");
+          setUsersLoading(false);
+          return;
+        }
+        const code = error?.code ? ` (${error.code})` : "";
+        setUsersError(`Não foi possível carregar os usuários${code}.`);
+        setUsersLoading(false);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [currentUserProfileLoading, canManageUsers]);
+
+  function handleOpenEdit(user) {
+    setEditingUser(user);
+    setEditPerfil(user.perfil || 3);
   }
+
+  function handleCloseEdit() {
+    setEditingUser(null);
+  }
+
+  async function handleSaveEditedUser() {
+    if (!editingUser) return;
+
+    const payload = {
+      ...editingUser,
+      perfil: Number(editPerfil),
+    };
+
+    await saveUserProfileRecord(payload);
+
+    handleCloseEdit();
+  }
+
+  const currentUserEntry =
+    users.find((u) => u.uid === currentUser?.uid) ||
+    (currentUserProfile
+      ? currentUserProfile
+      : currentUser
+      ? {
+          uid: currentUser.uid,
+          fullName: (currentUser.email || "").split("@")[0] || "Usuario",
+          email,
+          phone: "",
+          perfil: 3,
+          perfilLabel: getPerfilLabel(3),
+        }
+      : null);
+
+  const otherUsers = users.filter((u) => u.uid !== currentUser?.uid);
 
   return (
     <PageWrapper>
@@ -234,9 +345,9 @@ export function SettingsPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <label style={{ fontSize: 13, color: "var(--text-secondary)" }}>Full Name</label>
               <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                value={currentUserEntry?.fullName || ""}
                 type="text"
+                disabled
                 style={{
                   border: "1px solid var(--border)",
                   borderRadius: 8,
@@ -245,6 +356,7 @@ export function SettingsPage() {
                   outline: "none",
                   background: "var(--surface-2)",
                   width: 240,
+                  color: "var(--text-muted)",
                 }}
               />
             </div>
@@ -269,11 +381,11 @@ export function SettingsPage() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <label style={{ fontSize: 13, color: "var(--text-secondary)" }}>Phone</label>
+              <label style={{ fontSize: 13, color: "var(--text-secondary)" }}>Perfil</label>
               <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                type="tel"
+                value={currentUserEntry?.perfilLabel || getPerfilLabel(3)}
+                type="text"
+                disabled
                 style={{
                   border: "1px solid var(--border)",
                   borderRadius: 8,
@@ -282,27 +394,11 @@ export function SettingsPage() {
                   outline: "none",
                   background: "var(--surface-2)",
                   width: 240,
+                  color: "var(--text-muted)",
                 }}
               />
             </div>
           </div>
-
-          <button
-            onClick={handleSaveProfile}
-            style={{
-              marginTop: 16,
-              background: "var(--blue)",
-              color: "white",
-              border: "none",
-              borderRadius: 8,
-              padding: "9px 20px",
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Save Changes
-          </button>
         </Card>
 
         <Card>
@@ -344,10 +440,205 @@ export function SettingsPage() {
             ))}
           </div>
         </Card>
+
+        {canManageUsers && (
+          <Card>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid var(--border-light)" }}>
+              Gerenciador de Usuários
+            </div>
+
+            {usersLoading && (
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                Carregando usuários...
+              </div>
+            )}
+
+            {!usersLoading && usersError && (
+              <div style={{ fontSize: 13, color: "var(--red-text)" }}>{usersError}</div>
+            )}
+
+            {!usersLoading && !usersError && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  Usuários sincronizados no sistema: {users.length}
+                </div>
+
+                {currentUserEntry && (
+                  <div
+                    style={{
+                      border: "1px solid var(--blue-light)",
+                      background: "var(--surface-2)",
+                      borderRadius: 10,
+                      padding: "10px 12px",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--blue)", marginBottom: 8 }}>
+                      Usuário logado
+                    </div>
+                    <UserRow user={currentUserEntry} onEdit={handleOpenEdit} />
+                  </div>
+                )}
+
+                {otherUsers.map((user) => (
+                  <div
+                    key={user.uid}
+                    style={{
+                      border: "1px solid var(--border-light)",
+                      borderRadius: 10,
+                      padding: "10px 12px",
+                    }}
+                  >
+                    <UserRow user={user} onEdit={handleOpenEdit} />
+                  </div>
+                ))}
+
+                {!currentUserEntry && otherUsers.length === 0 && (
+                  <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                    Nenhum usuário encontrado.
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        )}
       </div>
+
+      {editingUser && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+          onClick={handleCloseEdit}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 440,
+              background: "white",
+              borderRadius: 14,
+              boxShadow: "0 18px 36px rgba(2, 6, 23, 0.2)",
+              padding: 18,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>
+              Editar usuário
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                Email
+              </label>
+              <input
+                value={editingUser.email}
+                type="email"
+                disabled
+                style={{ ...popupInputStyle, color: "var(--text-muted)" }}
+              />
+
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                Perfil
+              </label>
+              <select
+                value={editPerfil}
+                onChange={(e) => setEditPerfil(Number(e.target.value))}
+                style={popupInputStyle}
+              >
+                {USER_PROFILE_OPTIONS.map((profileOption) => (
+                  <option key={profileOption.value} value={profileOption.value}>
+                    {profileOption.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+              <button
+                onClick={handleCloseEdit}
+                style={{
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  background: "white",
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                  fontSize: 13,
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveEditedUser}
+                style={{
+                  border: "none",
+                  borderRadius: 8,
+                  background: "var(--blue)",
+                  color: "white",
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 }
+
+function UserRow({ user, onEdit }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1.5fr 1.2fr auto", gap: 10, alignItems: "center" }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
+        {user.fullName || "-"}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {user.email || "-"}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+        {user.phone || "-"}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+        {user.perfilLabel || getPerfilLabel(user.perfil)}
+      </div>
+      <button
+        title="Editar"
+        onClick={() => onEdit(user)}
+        style={{
+          border: "1px solid var(--border)",
+          background: "white",
+          borderRadius: 8,
+          width: 30,
+          height: 30,
+          cursor: "pointer",
+          fontSize: 14,
+          color: "var(--text-secondary)",
+        }}
+      >
+        ✎
+      </button>
+    </div>
+  );
+}
+
+const popupInputStyle = {
+  border: "1px solid var(--border)",
+  borderRadius: 8,
+  padding: "9px 12px",
+  fontSize: 13,
+  outline: "none",
+  background: "var(--surface-2)",
+};
 
 // Support
 export function SupportPage() {

@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+﻿import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -36,13 +35,6 @@ export function AuthProvider({ children }) {
     await signInWithEmailAndPassword(auth, email, password);
   }
 
-  async function signUp(email, password) {
-    if (!auth) {
-      throw new Error("Firebase não configurado.");
-    }
-    await createUserWithEmailAndPassword(auth, email, password);
-  }
-
   async function signOut() {
     if (!auth) return;
     await firebaseSignOut(auth);
@@ -54,7 +46,6 @@ export function AuthProvider({ children }) {
       isLoading,
       currentUser,
       signIn,
-      signUp,
       signOut,
       hasFirebaseConfig,
     }),

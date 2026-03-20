@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSupport() {
+      return signedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == "suporte@monetare.com.br";
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if isSupport();
+      allow create, update: if isSupport() || (signedIn() && request.auth.uid == uid);
+      allow delete: if isSupport();
+    }
+  }
+}
