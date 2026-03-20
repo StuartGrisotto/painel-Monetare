@@ -15,29 +15,51 @@ import {
   FAQPage,
   AppPagesPage,
 } from "./pages/OtherPages";
+import AuthPage from "./features/auth/AuthPage";
+import { AuthProvider } from "./features/auth/AuthContext";
+import ProtectedRoute from "./features/auth/ProtectedRoute";
+import PublicRoute from "./features/auth/PublicRoute";
 import "./styles/global.css";
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<AppLayout />}>
-          <Route index             element={<DashboardPage />} />
-          <Route path="insight"       element={<InsightPage />} />
-          <Route path="listing"       element={<ListingPage />} />
-          <Route path="pricing"       element={<PricingPage />} />
-          <Route path="applications"  element={<ApplicationsPage />} />
-          <Route path="transactions"  element={<TransactionsPage />} />
-          <Route path="history"       element={<HistoryPage />} />
-          <Route path="messages"      element={<MessagesPage />} />
-          <Route path="app-pages"     element={<AppPagesPage />} />
-          <Route path="agents"        element={<AgentsPage />} />
-          <Route path="settings"      element={<SettingsPage />} />
-          <Route path="support"       element={<SupportPage />} />
-          <Route path="faq"           element={<FAQPage />} />
-          <Route path="*"             element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <AuthPage />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index             element={<DashboardPage />} />
+            <Route path="insight"       element={<InsightPage />} />
+            <Route path="listing"       element={<ListingPage />} />
+            <Route path="pricing"       element={<PricingPage />} />
+            <Route path="applications"  element={<ApplicationsPage />} />
+            <Route path="transactions"  element={<TransactionsPage />} />
+            <Route path="history"       element={<HistoryPage />} />
+            <Route path="messages"      element={<MessagesPage />} />
+            <Route path="app-pages"     element={<AppPagesPage />} />
+            <Route path="agents"        element={<AgentsPage />} />
+            <Route path="settings"      element={<SettingsPage />} />
+            <Route path="support"       element={<SupportPage />} />
+            <Route path="faq"           element={<FAQPage />} />
+            <Route path="*"             element={<Navigate to="/" replace />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

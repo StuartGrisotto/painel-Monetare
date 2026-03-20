@@ -1,5 +1,7 @@
 import { Card, PageWrapper } from "../components/shared";
 import { historyItems } from "../data/mockData";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../features/auth/AuthContext";
 
 // ── History ────────────────────────────────────────────
 export function HistoryPage() {
@@ -125,6 +127,17 @@ export function PricingPage() {
 
 // ── Settings ───────────────────────────────────────────
 export function SettingsPage() {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+
+  async function handleLogout() {
+    try {
+      await signOut();
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  }
+
   return (
     <PageWrapper>
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Settings</h2>
@@ -168,6 +181,28 @@ export function SettingsPage() {
             }}>Save Changes</button>
           </Card>
         ))}
+
+        <Card>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>Sessão</div>
+          <div style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 14 }}>
+            Encerre sua sessão para sair do painel com segurança.
+          </div>
+          <button
+            onClick={handleLogout}
+            style={{
+              background: "var(--red-light)",
+              color: "var(--red-text)",
+              border: "1px solid #fecaca",
+              borderRadius: 8,
+              padding: "9px 20px",
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Sair da conta
+          </button>
+        </Card>
       </div>
     </PageWrapper>
   );
