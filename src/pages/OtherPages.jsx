@@ -325,7 +325,7 @@ export function SettingsPage() {
           uid: currentUser.uid,
           fullName: (currentUser.email || "").split("@")[0] || "Usuario",
           email,
-          phone: "",
+          idBitrix: "",
           perfil: 3,
           perfilLabel: getPerfilLabel(3),
         }
@@ -606,7 +606,7 @@ function UserRow({ user, onEdit }) {
         {user.email || "-"}
       </div>
       <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-        {user.phone || "-"}
+        {user.idBitrix || "-"}
       </div>
       <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
         {user.perfilLabel || getPerfilLabel(user.perfil)}

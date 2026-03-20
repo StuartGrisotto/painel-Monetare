@@ -423,6 +423,13 @@ export default function DashboardPage() {
 
   return (
     <PageWrapper>
+      {error && (
+        <Card style={{ marginBottom: 12, border: "1px solid var(--red-light)", background: "#fff7f7" }}>
+          <div style={{ fontSize: 13, color: "var(--red-text)", fontWeight: 600 }}>
+            Falha ao carregar dashboard: {error.message || "erro desconhecido"}
+          </div>
+        </Card>
+      )}
       {/* Promo + KPI row */}
       <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
       {/* Property Feature Card */}

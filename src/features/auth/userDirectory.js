@@ -35,7 +35,7 @@ function normalizeProfile(raw) {
     uid: raw.uid || raw.id || "",
     fullName: deriveFullNameFromEmail(email),
     email,
-    phone: raw.phone || "",
+    idBitrix: raw.ID_Bitrix || "",
     perfil,
     perfilLabel: getPerfilLabel(perfil),
   };
