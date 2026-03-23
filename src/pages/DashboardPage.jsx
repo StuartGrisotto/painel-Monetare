@@ -20,6 +20,7 @@ import { useGraficoPipe } from "../hooks/useGraficoPipe";
 import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
 import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
+import { useUsuario } from "../hooks/useUsuario";
 
 function KPICard({ icon, label, value, qty, delta, up }) {
   return (
@@ -399,7 +400,9 @@ function TabelaClientes({ data }) {
 export default function DashboardPage() {
   const [chartPeriod, setChartPeriod] = useState("Monthly");
   
-  const { negocios, loading, error } = useNegocios();
+ 
+  const { usuario, loading: loadingUser } = useUsuario();
+  const { negocios, loading,error } = useNegocios(usuario?.ID_Bitrix);
   //cards
   const abertura = useKpiAbertura(negocios);
   const emAndamento = useKpiEmAndamento(negocios);
