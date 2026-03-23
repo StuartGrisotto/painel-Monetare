@@ -5,17 +5,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isSupport() {
+    function isAdminByProfile() {
       return signedIn() &&
-        request.auth.token.email is string &&
-        request.auth.token.email.lower() == "suporte@monetare.com.br";
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.perfil == 1;
     }
 
     match /users/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list: if isSupport();
-      allow create, update: if isSupport() || (signedIn() && request.auth.uid == uid);
-      allow delete: if isSupport();
+      allow get: if signedIn() && (request.auth.uid == uid || isAdminByProfile());
+      allow list: if isAdminByProfile();
+      allow create, update: if signedIn() && (request.auth.uid == uid || isAdminByProfile());
+      allow delete: if isAdminByProfile();
     }
   }
 }

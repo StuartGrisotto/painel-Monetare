@@ -3,11 +3,12 @@ import { Card, PageWrapper } from "../components/shared";
 import { historyItems } from "../data/mockData";
 import { useAuth } from "../features/auth/AuthContext";
 import {
+  createManagedUserRecord,
   ensureCurrentUserDocument,
+  getCurrentUserRecordWithFallback,
   getPerfilLabel,
   USER_PROFILE_OPTIONS,
   saveUserProfileRecord,
-  subscribeCurrentUserRecord,
   subscribeUsersCollection,
 } from "../features/auth/userDirectory";
 
@@ -223,34 +224,56 @@ export function SettingsPage() {
   const [usersError, setUsersError] = useState("");
   const [editingUser, setEditingUser] = useState(null);
   const [editPerfil, setEditPerfil] = useState(3);
+  const [editIdBitrix, setEditIdBitrix] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserPerfil, setNewUserPerfil] = useState(3);
+  const [newUserIdBitrix, setNewUserIdBitrix] = useState("");
+  const [createUserError, setCreateUserError] = useState("");
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
 
   const canManageUsers = (currentUserProfile?.perfil || 0) === 1;
 
+  function parseIdBitrixInput(value) {
+    const normalized = String(value ?? "").trim();
+    if (!normalized) return null;
+    const parsed = Number(normalized);
+    return Number.isInteger(parsed) ? parsed : null;
+  }
+
   useEffect(() => {
+    let cancelled = false;
+
     if (!currentUser?.uid) {
       setCurrentUserProfile(null);
       setCurrentUserProfileLoading(false);
-      return () => {};
+      return () => {
+        cancelled = true;
+      };
     }
 
     setCurrentUserProfileLoading(true);
-    const unsubscribe = subscribeCurrentUserRecord(
-      currentUser.uid,
-      (profile) => {
+
+    getCurrentUserRecordWithFallback(currentUser.uid)
+      .then((profile) => {
+        if (cancelled) return;
         setCurrentUserProfile(profile);
         setCurrentUserProfileLoading(false);
-      },
-      () => {
+      })
+      .catch(() => {
+        if (cancelled) return;
         setCurrentUserProfile(null);
         setCurrentUserProfileLoading(false);
-      }
-    );
+      });
 
     ensureCurrentUserDocument(currentUser).catch(() => {
-      // noop
+      // noop: this sync should not block profile rendering
     });
 
-    return () => unsubscribe();
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   useEffect(() => {
@@ -297,23 +320,84 @@ export function SettingsPage() {
   function handleOpenEdit(user) {
     setEditingUser(user);
     setEditPerfil(user.perfil || 3);
+    setEditIdBitrix(String(user.idBitrix ?? ""));
   }
 
   function handleCloseEdit() {
     setEditingUser(null);
   }
 
+  function handleOpenCreateUserModal() {
+    setIsCreateModalOpen(true);
+    setCreateUserError("");
+    setNewUserEmail("");
+    setNewUserPassword("");
+    setNewUserPerfil(3);
+    setNewUserIdBitrix("");
+  }
+
+  function handleCloseCreateUserModal() {
+    setIsCreateModalOpen(false);
+    setCreateUserError("");
+  }
+
   async function handleSaveEditedUser() {
     if (!editingUser) return;
+
+    const parsedIdBitrix = parseIdBitrixInput(editIdBitrix);
+    if (String(editIdBitrix).trim() && parsedIdBitrix == null) {
+      return;
+    }
 
     const payload = {
       ...editingUser,
       perfil: Number(editPerfil),
+      idBitrix: parsedIdBitrix,
     };
 
     await saveUserProfileRecord(payload);
 
     handleCloseEdit();
+  }
+
+  async function handleCreateUser() {
+    if (!newUserEmail.trim() || !newUserPassword.trim()) {
+      setCreateUserError("Informe email e senha.");
+      return;
+    }
+
+    setIsCreatingUser(true);
+    setCreateUserError("");
+
+    try {
+      const parsedIdBitrix = parseIdBitrixInput(newUserIdBitrix);
+      if (String(newUserIdBitrix).trim() && parsedIdBitrix == null) {
+        setCreateUserError("ID_Bitrix deve ser um número inteiro.");
+        return;
+      }
+
+      await createManagedUserRecord({
+        email: newUserEmail.trim(),
+        password: newUserPassword,
+        perfil: Number(newUserPerfil),
+        idBitrix: parsedIdBitrix,
+      });
+      handleCloseCreateUserModal();
+    } catch (error) {
+      const code = error?.code ? ` (${error.code})` : "";
+      const details =
+        error?.details ||
+        error?.customData?.details ||
+        error?.customData?.message ||
+        "";
+      const message =
+        details ||
+        error?.message ||
+        "Não foi possível criar o usuário.";
+      setCreateUserError(`${message}${code}`);
+    } finally {
+      setIsCreatingUser(false);
+    }
   }
 
   const currentUserEntry =
@@ -398,6 +482,25 @@ export function SettingsPage() {
                 }}
               />
             </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <label style={{ fontSize: 13, color: "var(--text-secondary)" }}>ID_Bitrix</label>
+              <input
+                value={String(currentUserEntry?.idBitrix ?? "")}
+                type="text"
+                disabled
+                style={{
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  padding: "7px 12px",
+                  fontSize: 13,
+                  outline: "none",
+                  background: "var(--surface-2)",
+                  width: 240,
+                  color: "var(--text-muted)",
+                }}
+              />
+            </div>
           </div>
         </Card>
 
@@ -443,8 +546,34 @@ export function SettingsPage() {
 
         {canManageUsers && (
           <Card>
-            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid var(--border-light)" }}>
-              Gerenciador de Usuários
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: 14,
+                fontWeight: 700,
+                marginBottom: 16,
+                paddingBottom: 12,
+                borderBottom: "1px solid var(--border-light)",
+              }}
+            >
+              <span>Gerenciador de Usuários</span>
+              <button
+                onClick={handleOpenCreateUserModal}
+                style={{
+                  border: "none",
+                  borderRadius: 8,
+                  background: "var(--blue)",
+                  color: "white",
+                  padding: "8px 12px",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Adicionar usuário
+              </button>
             </div>
 
             {usersLoading && (
@@ -557,6 +686,18 @@ export function SettingsPage() {
                   </option>
                 ))}
               </select>
+
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                ID_Bitrix
+              </label>
+              <input
+                value={editIdBitrix}
+                onChange={(e) => setEditIdBitrix(e.target.value)}
+                type="number"
+                step="1"
+                min="1"
+                style={popupInputStyle}
+              />
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
@@ -592,6 +733,128 @@ export function SettingsPage() {
           </div>
         </div>
       )}
+
+      {isCreateModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+          onClick={handleCloseCreateUserModal}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 440,
+              background: "white",
+              borderRadius: 14,
+              boxShadow: "0 18px 36px rgba(2, 6, 23, 0.2)",
+              padding: 18,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>
+              Adicionar usuário
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                Email
+              </label>
+              <input
+                value={newUserEmail}
+                onChange={(e) => setNewUserEmail(e.target.value)}
+                type="email"
+                style={popupInputStyle}
+                placeholder="usuario@dominio.com"
+              />
+
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                Senha
+              </label>
+              <input
+                value={newUserPassword}
+                onChange={(e) => setNewUserPassword(e.target.value)}
+                type="password"
+                style={popupInputStyle}
+                placeholder="Mínimo 6 caracteres"
+              />
+
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                Perfil
+              </label>
+              <select
+                value={newUserPerfil}
+                onChange={(e) => setNewUserPerfil(Number(e.target.value))}
+                style={popupInputStyle}
+              >
+                {USER_PROFILE_OPTIONS.map((profileOption) => (
+                  <option key={profileOption.value} value={profileOption.value}>
+                    {profileOption.label}
+                  </option>
+                ))}
+              </select>
+
+              <label style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                ID_Bitrix
+              </label>
+              <input
+                value={newUserIdBitrix}
+                onChange={(e) => setNewUserIdBitrix(e.target.value)}
+                type="number"
+                step="1"
+                min="1"
+                style={popupInputStyle}
+              />
+
+              {createUserError && (
+                <div style={{ fontSize: 12, color: "var(--red-text)" }}>
+                  {createUserError}
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+              <button
+                onClick={handleCloseCreateUserModal}
+                style={{
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  background: "white",
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                  fontSize: 13,
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleCreateUser}
+                disabled={isCreatingUser}
+                style={{
+                  border: "none",
+                  borderRadius: 8,
+                  background: "var(--blue)",
+                  color: "white",
+                  padding: "8px 14px",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  opacity: isCreatingUser ? 0.75 : 1,
+                }}
+              >
+                {isCreatingUser ? "Criando..." : "Criar usuário"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageWrapper>
   );
 }
@@ -606,7 +869,7 @@ function UserRow({ user, onEdit }) {
         {user.email || "-"}
       </div>
       <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-        {user.idBitrix || "-"}
+        {user.idBitrix ?? "-"}
       </div>
       <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
         {user.perfilLabel || getPerfilLabel(user.perfil)}

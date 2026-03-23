@@ -2,9 +2,10 @@ import { useMemo } from "react";
 
 export function useKpiAprovado(negocios) {
   return useMemo(() => {
-    const filtered = negocios.filter(n =>
-      n.uF_CRM_1741716991 !== null && n.uF_CRM_1741716991 !== undefined
-    );
+    const filtered = negocios.filter((n) => {
+      const approvalDate = n.uF_CRM_1741716991 ?? n.UF_CRM_1741716991;
+      return approvalDate !== null && approvalDate !== undefined && String(approvalDate).trim() !== "";
+    });
 
     const qty   = filtered.length;
     const total = filtered.reduce((sum, n) => {

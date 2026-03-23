@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 
-export function useKpiEmitido(negocios, aprovadoNegocios) {
+export function useKpiEmitido(negocios) {
   return useMemo(() => {
-    const filtered = negocios.filter(n =>
-      n.uF_CRM_1741715854 !== null && n.uF_CRM_1741715854 !== undefined
-    );
+    const filtered = negocios.filter((n) => {
+      const emitidoDate = n.uF_CRM_1741715854 ?? n.UF_CRM_1741715854;
+      return emitidoDate !== null && emitidoDate !== undefined && String(emitidoDate).trim() !== "";
+    });
 
     const qty   = filtered.length;
     const total = filtered.reduce((sum, n) => {
@@ -16,11 +17,10 @@ export function useKpiEmitido(negocios, aprovadoNegocios) {
       style: "currency", currency: "BRL", maximumFractionDigits: 0,
     });
 
-    const qtyAprovado = aprovadoNegocios.length;
-    const delta = qtyAprovado > 0
-      ? `${((qty / qtyAprovado) * 100).toFixed(1)}%`
+    const delta = negocios.length > 0
+      ? `${((qty / negocios.length) * 100).toFixed(1)}%`
       : "0%";
 
-    return { qty, total, formatted, delta };
-  }, [negocios, aprovadoNegocios]);
+    return { qty, total, formatted, delta, filtered };
+  }, [negocios]);
 }

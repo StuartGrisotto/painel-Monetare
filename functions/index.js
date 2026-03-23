@@ -8,153 +8,183 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const auth = admin.auth();
 
-const USER_PROFILES_COLLECTION = "userProfiles";
-const DEFAULT_TYPE = "Empreendimento";
-const SUPPORT_EMAIL = "suporte@monetare.com.br";
+const USERS_COLLECTION = "users";
+const ALLOWED_PROFILES = new Set([1, 2, 3]);
 
-function deriveFullNameFromEmail(email) {
-  const value = String(email || "").trim();
-  if (!value.includes("@")) return "Usuario";
-  return value.split("@")[0] || "Usuario";
+function normalizePerfil(value) {
+  const parsed = Number(value);
+  return ALLOWED_PROFILES.has(parsed) ? parsed : 3;
 }
 
-exports.syncAuthUsersToProfiles = onCall(async (request) => {
-  const callerEmail = String(request.auth?.token?.email || "")
-    .trim()
-    .toLowerCase();
-
-  if (!request.auth || callerEmail !== SUPPORT_EMAIL) {
+function normalizeIdBitrix(value) {
+  if (value === undefined || value === null || value === "") return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed)) {
     throw new HttpsError(
-      "permission-denied",
-      "Apenas suporte@monetare.com.br pode sincronizar usuários."
+      "invalid-argument",
+      "ID_Bitrix deve ser um numero inteiro."
     );
   }
+  return parsed;
+}
 
-  const profilesByUid = new Map();
-  const profilesSnap = await db.collection(USER_PROFILES_COLLECTION).get();
-  profilesSnap.forEach((docSnap) => {
-    profilesByUid.set(docSnap.id, docSnap.data() || {});
-  });
-
-  let imported = 0;
-  let pageToken;
-
-  do {
-    const result = await auth.listUsers(1000, pageToken);
-    pageToken = result.pageToken;
-
-    for (const user of result.users) {
-      if (!user.email) continue;
-
-      const existing = profilesByUid.get(user.uid) || {};
-      const payload = {
-        uid: user.uid,
-        email: user.email,
-        fullName: existing.fullName || deriveFullNameFromEmail(user.email),
-        phone: existing.phone || "",
-        type: existing.type || DEFAULT_TYPE,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      };
-
-      if (!existing.createdAt) {
-        payload.createdAt = admin.firestore.FieldValue.serverTimestamp();
-      }
-
-      await db
-        .collection(USER_PROFILES_COLLECTION)
-        .doc(user.uid)
-        .set(payload, { merge: true });
-      imported += 1;
-    }
-  } while (pageToken);
-
+function normalizeUserProfilePayload(raw = {}) {
   return {
-    success: true,
-    synced: imported,
+    uid: String(raw.uid || "").trim(),
+    email: String(raw.email || "").trim(),
+    perfil: normalizePerfil(raw.perfil),
+    ID_Bitrix: normalizeIdBitrix(raw.ID_Bitrix ?? raw.ID_bitrix),
   };
-});
+}
 
-exports.getUserDirectory = onCall(async (request) => {
-  const callerEmail = String(request.auth?.token?.email || "")
-    .trim()
-    .toLowerCase();
-
-  if (!request.auth || callerEmail !== SUPPORT_EMAIL) {
-    throw new HttpsError(
-      "permission-denied",
-      "Apenas suporte@monetare.com.br pode acessar o gerenciador."
-    );
+async function assertAdmin(request) {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Usuário não autenticado.");
   }
 
-  const profilesByUid = new Map();
-  const profilesSnap = await db.collection(USER_PROFILES_COLLECTION).get();
-  profilesSnap.forEach((docSnap) => {
-    profilesByUid.set(docSnap.id, docSnap.data() || {});
-  });
-
-  let users = [];
-  let pageToken;
-
-  do {
-    const result = await auth.listUsers(1000, pageToken);
-    pageToken = result.pageToken;
-
-    users = users.concat(
-      result.users
-        .filter((u) => Boolean(u.email))
-        .map((u) => {
-          const profile = profilesByUid.get(u.uid) || {};
-          return {
-            uid: u.uid,
-            email: u.email,
-            fullName: profile.fullName || deriveFullNameFromEmail(u.email),
-            phone: profile.phone || "",
-            type: profile.type || DEFAULT_TYPE,
-          };
-        })
-    );
-  } while (pageToken);
-
-  users.sort((a, b) => (a.email || "").localeCompare(b.email || ""));
-
-  return { users };
-});
-
-exports.saveUserProfileByAdmin = onCall(async (request) => {
-  const callerEmail = String(request.auth?.token?.email || "")
-    .trim()
-    .toLowerCase();
-
-  if (!request.auth || callerEmail !== SUPPORT_EMAIL) {
-    throw new HttpsError(
-      "permission-denied",
-      "Apenas suporte@monetare.com.br pode editar usuários."
-    );
+  const userSnap = await db.collection(USERS_COLLECTION).doc(request.auth.uid).get();
+  if (!userSnap.exists) {
+    throw new HttpsError("permission-denied", "Perfil do usuário não encontrado.");
   }
 
-  const profile = request.data?.profile || {};
-  const uid = String(profile.uid || "").trim();
-  const email = String(profile.email || "").trim();
-
-  if (!uid || !email) {
-    throw new HttpsError("invalid-argument", "UID e email sao obrigatorios.");
+  const perfil = Number(userSnap.data()?.perfil);
+  if (perfil !== 1) {
+    throw new HttpsError("permission-denied", "Apenas Admin pode gerenciar usuários.");
   }
+}
 
-  await db
-    .collection(USER_PROFILES_COLLECTION)
-    .doc(uid)
-    .set(
+exports.createManagedUser = onCall(async (request) => {
+  try {
+    await assertAdmin(request);
+
+    const email = String(request.data?.email || "").trim().toLowerCase();
+    const password = String(request.data?.password || "");
+    const perfil = normalizePerfil(request.data?.perfil);
+    const idBitrix = normalizeIdBitrix(
+      request.data?.ID_Bitrix ?? request.data?.ID_bitrix
+    );
+
+    if (!email || !password) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Email e senha são obrigatórios."
+      );
+    }
+
+    if (password.length < 6) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Senha deve ter ao menos 6 caracteres."
+      );
+    }
+
+    const createdUser = await auth.createUser({
+      email,
+      password,
+    });
+
+    await db.collection(USERS_COLLECTION).doc(createdUser.uid).set(
       {
-        uid,
+        uid: createdUser.uid,
         email,
-        fullName: String(profile.fullName || deriveFullNameFromEmail(email)),
-        phone: String(profile.phone || ""),
-        type: String(profile.type || DEFAULT_TYPE),
+        perfil,
+        ID_Bitrix: idBitrix,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
 
-  return { success: true };
+    return {
+      uid: createdUser.uid,
+      email,
+      perfil,
+      ID_Bitrix: idBitrix,
+    };
+  } catch (error) {
+    const firebaseFnCode = String(error?.code || "");
+    const firebaseFnMessage = String(error?.message || "");
+
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    if (firebaseFnCode === "permission-denied") {
+      throw new HttpsError(
+        "permission-denied",
+        firebaseFnMessage || "Sem permissão para criar usuários."
+      );
+    }
+    if (firebaseFnCode === "invalid-argument") {
+      throw new HttpsError(
+        "invalid-argument",
+        firebaseFnMessage || "Argumentos inválidos."
+      );
+    }
+    if (firebaseFnCode === "already-exists") {
+      throw new HttpsError(
+        "already-exists",
+        firebaseFnMessage || "Usuário já existe."
+      );
+    }
+
+    if (firebaseFnCode === "auth/email-already-exists") {
+      throw new HttpsError("already-exists", "Este email já está cadastrado.");
+    }
+    if (firebaseFnCode === "auth/invalid-password") {
+      throw new HttpsError(
+        "invalid-argument",
+        "Senha inválida para criação do usuário."
+      );
+    }
+    if (firebaseFnCode === "auth/invalid-email") {
+      throw new HttpsError("invalid-argument", "Email inválido.");
+    }
+    if (firebaseFnCode === "auth/insufficient-permission") {
+      throw new HttpsError(
+        "permission-denied",
+        "Service account sem permissão para criar usuário no Auth."
+      );
+    }
+
+    const diagnostic = firebaseFnCode
+      ? `Falha interna ao criar usuário [${firebaseFnCode}] ${firebaseFnMessage}`
+      : "Falha interna ao criar usuário.";
+    throw new HttpsError("internal", diagnostic.slice(0, 250));
+  }
+});
+
+exports.getCurrentUserProfile = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Usuário não autenticado.");
+  }
+
+  const uid = request.auth.uid;
+  const tokenEmail = String(request.auth.token?.email || "")
+    .trim()
+    .toLowerCase();
+
+  const directDoc = await db.collection(USERS_COLLECTION).doc(uid).get();
+  if (directDoc.exists) {
+    return normalizeUserProfilePayload(directDoc.data() || {});
+  }
+
+  if (!tokenEmail) {
+    return null;
+  }
+
+  const byEmailSnap = await db
+    .collection(USERS_COLLECTION)
+    .where("email", "==", tokenEmail)
+    .limit(1)
+    .get();
+
+  if (byEmailSnap.empty) {
+    return null;
+  }
+
+  const found = byEmailSnap.docs[0].data() || {};
+  return normalizeUserProfilePayload({
+    ...found,
+    uid: found.uid || byEmailSnap.docs[0].id,
+  });
 });

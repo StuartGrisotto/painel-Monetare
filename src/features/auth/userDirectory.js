@@ -6,15 +6,18 @@ import {
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
-import { db } from "./firebaseAuth";
+import { httpsCallable } from "firebase/functions";
+import { db, functionsClient } from "./firebaseAuth";
 import { deriveFullNameFromEmail } from "./userProfile";
 
 const USERS_COLLECTION = "users";
+
 export const USER_PROFILE_OPTIONS = [
   { value: 1, label: "Admin" },
   { value: 2, label: "Gerente" },
   { value: 3, label: "Empreendimento" },
 ];
+
 const VALID_PROFILE_VALUES = new Set(USER_PROFILE_OPTIONS.map((o) => o.value));
 
 function normalizePerfil(value) {
@@ -24,18 +27,34 @@ function normalizePerfil(value) {
 
 export function getPerfilLabel(value) {
   const normalized = normalizePerfil(value);
-  return USER_PROFILE_OPTIONS.find((o) => o.value === normalized)?.label || "Empreendimento";
+  return (
+    USER_PROFILE_OPTIONS.find((o) => o.value === normalized)?.label ||
+    "Empreendimento"
+  );
+}
+
+function normalizeIdBitrix(value) {
+  if (value == null || value === "") return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed)) return null;
+  return parsed;
 }
 
 function normalizeProfile(raw) {
-  const email = raw.email || "";
+  const email = String(raw.email || "").trim();
   const perfil = normalizePerfil(raw.perfil);
+  const rawBitrix =
+    raw.ID_Bitrix ??
+    raw.ID_bitrix ??
+    raw.id_bitrix ??
+    raw.idBitrix ??
+    "";
 
   return {
     uid: raw.uid || raw.id || "",
     fullName: deriveFullNameFromEmail(email),
     email,
-    idBitrix: raw.ID_Bitrix || "",
+    idBitrix: normalizeIdBitrix(rawBitrix),
     perfil,
     perfilLabel: getPerfilLabel(perfil),
   };
@@ -82,6 +101,36 @@ export function subscribeCurrentUserRecord(uid, onData, onError) {
   );
 }
 
+export async function getCurrentUserRecord(uid) {
+  if (!db || !uid) return null;
+
+  const snapshot = await getDoc(doc(db, USERS_COLLECTION, uid));
+  if (!snapshot.exists()) return null;
+
+  return normalizeProfile({ id: snapshot.id, ...snapshot.data() });
+}
+
+export async function getCurrentUserRecordWithFallback(uid) {
+  try {
+    const localRecord = await getCurrentUserRecord(uid);
+    if (localRecord) return localRecord;
+  } catch {
+    // fallback to callable
+  }
+
+  if (!functionsClient) return null;
+
+  try {
+    const callable = httpsCallable(functionsClient, "getCurrentUserProfile");
+    const response = await callable({});
+    const data = response?.data;
+    if (!data) return null;
+    return normalizeProfile(data);
+  } catch {
+    return null;
+  }
+}
+
 export async function ensureCurrentUserDocument(user) {
   if (!db || !user?.uid) return;
 
@@ -92,8 +141,10 @@ export async function ensureCurrentUserDocument(user) {
     await setDoc(
       userRef,
       {
+        uid: user.uid,
         email: user.email || "",
         perfil: 3,
+        ID_Bitrix: null,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -106,12 +157,16 @@ export async function ensureCurrentUserDocument(user) {
     updatedAt: serverTimestamp(),
   };
 
-  if (!currentData.email && user.email) {
-    payload.email = user.email;
-  }
-
-  if (!VALID_PROFILE_VALUES.has(Number(currentData.perfil))) {
-    payload.perfil = 3;
+  if (!currentData.uid) payload.uid = user.uid;
+  if (!currentData.email && user.email) payload.email = user.email;
+  if (!VALID_PROFILE_VALUES.has(Number(currentData.perfil))) payload.perfil = 3;
+  if (currentData.ID_Bitrix != null && currentData.ID_Bitrix !== "") {
+    const normalizedIdBitrix = normalizeIdBitrix(currentData.ID_Bitrix);
+    if (normalizedIdBitrix == null) {
+      payload.ID_Bitrix = null;
+    } else if (currentData.ID_Bitrix !== normalizedIdBitrix) {
+      payload.ID_Bitrix = normalizedIdBitrix;
+    }
   }
 
   await setDoc(userRef, payload, { merge: true });
@@ -119,14 +174,42 @@ export async function ensureCurrentUserDocument(user) {
 
 export async function saveUserProfileRecord(profile) {
   if (!db || !profile?.uid) return;
+
   const perfil = normalizePerfil(profile.perfil);
+  const normalizedIdBitrix = normalizeIdBitrix(
+    profile.idBitrix ?? profile.ID_Bitrix ?? profile.ID_bitrix
+  );
+
   await setDoc(
     doc(db, USERS_COLLECTION, profile.uid),
     {
-      email: profile.email || "",
+      uid: profile.uid,
+      email: String(profile.email || "").trim(),
       perfil,
+      ID_Bitrix: normalizedIdBitrix,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
   );
+}
+
+export async function createManagedUserRecord({
+  email,
+  password,
+  perfil,
+  idBitrix,
+}) {
+  if (!functionsClient) {
+    throw new Error("Cloud Functions não configurado.");
+  }
+
+  const callable = httpsCallable(functionsClient, "createManagedUser");
+  const normalizedIdBitrix = normalizeIdBitrix(idBitrix);
+  const response = await callable({
+    email,
+    password,
+    perfil: normalizePerfil(perfil),
+    ID_Bitrix: normalizedIdBitrix,
+  });
+  return response?.data || null;
 }

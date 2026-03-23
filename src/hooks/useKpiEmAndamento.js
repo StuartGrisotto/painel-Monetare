@@ -1,15 +1,33 @@
 import { useMemo } from "react";
 
 const STAGES_EM_ANDAMENTO = [
-  "UC_5NN4RE", "NEW", "PREPARATION", "PREPAYMENT_INVOICE",
-  "EXECUTING", "FINAL_INVOICE", "UC_B7JG7I", "UC_PZ1IF9"
+  "UC_5NN4RE",
+  "UC_JJV3IE",
+  "C26:UC_300GZF",
+  "NEW",
+  "PREPARATION",
+  "PREPAYMENT_INVOICE",
+  "EXECUTING",
+  "C26:EXECUTING",
+  "C26:UC_CZO1G1",
+  "C26:PREPARATION",
 ];
+
+function isStageEmAndamento(stageId) {
+  if (!stageId) return false;
+  const normalized = String(stageId).trim();
+
+  if (STAGES_EM_ANDAMENTO.includes(normalized)) return true;
+  if (normalized.startsWith("C26:")) {
+    return STAGES_EM_ANDAMENTO.includes(normalized.slice(4));
+  }
+
+  return STAGES_EM_ANDAMENTO.includes(`C26:${normalized}`);
+}
 
 export function useKpiEmAndamento(negocios) {
   return useMemo(() => {
-    const filtered = negocios.filter(n =>
-      STAGES_EM_ANDAMENTO.includes(n.stagE_ID)
-    );
+    const filtered = negocios.filter((n) => isStageEmAndamento(n.stagE_ID));
 
     const qty   = filtered.length;
     const total = filtered.reduce((sum, n) => {
@@ -27,6 +45,6 @@ export function useKpiEmAndamento(negocios) {
       maximumFractionDigits: 0,
     });
 
-    return { qty, total, formatted, percent };
+    return { qty, total, formatted, percent, filtered };
   }, [negocios]);
 }

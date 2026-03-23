@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie,LabelList ,
@@ -21,7 +21,92 @@ import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
 import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
 
-function KPICard({ icon, label, value, qty, delta, up }) {
+const PIPE_STAGE_CONFIG = [
+  { stageId: "C26:NEW", label: "Analise de credito" },
+  { stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
+  { stageId: "C26:UC_CZO1G1", label: "Simulação Enviada" },
+  { stageId: "C26:PREPARATION", label: "Retornar" },
+  { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
+  { stageId: "C26:UC_300GZF", label: "Standby" },
+  { stageId: "FINAL_INVOICE", label: "Emissão de Contrato"},
+  { stageId: "UC_5NN4RE", label: "CHECKLIST"},
+  { stageId: "UC_EVVWPI", label: "Finalizados"},
+  {stageId: "UC_JJV3IE", label: "StandBy"},
+  {stageId: "LOSE", label: "Descarte"},
+  {stageId: "C26:LOSE", label: "Descarte"},
+  {stageId: "PREPAYMENT_INVOICE", label: "Montagem de dossiê"},
+  {stageId: "NEW", label: "Analise de credito"},
+  {stageId: "PREPARATION", label: "Analise de garantia"},
+  {stageId: "EXECUTING", label: "Analise Juridica"}
+];
+
+const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
+  acc[item.stageId] = item.label;
+  return acc;
+}, {});
+
+function resolveStageLabel(stageId) {
+  if (!stageId) return "";
+  const normalized = String(stageId).trim();
+  const prefixed = normalized.startsWith("C26:") ? normalized : `C26:${normalized}`;
+  return PIPE_STAGE_LABEL_BY_ID[normalized] || PIPE_STAGE_LABEL_BY_ID[prefixed] || normalized;
+}
+
+function formatDealDate(value) {
+  if (!value) return "-";
+  const raw = String(value).trim();
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString("pt-BR");
+}
+
+function getFieldValue(row, fieldKey) {
+  if (!row || !fieldKey) return undefined;
+  if (Array.isArray(fieldKey)) {
+    for (const key of fieldKey) {
+      const value = row?.[key];
+      if (value !== undefined && value !== null) return value;
+    }
+    return undefined;
+  }
+  return row?.[fieldKey];
+}
+
+function KPICard({
+  icon,
+  label,
+  value,
+  qty,
+  delta,
+  up,
+  rows = [],
+  loading = false,
+  sheetTitle = "Propostas",
+  dateField = "datE_MODIFY",
+}) {
+  const [showSheet, setShowSheet] = useState(false);
+  const mappedRows = useMemo(
+    () =>
+      [...rows]
+        .sort((a, b) =>
+          resolveStageLabel(a?.stagE_ID || "").localeCompare(resolveStageLabel(b?.stagE_ID || ""), "pt-BR")
+        )
+        .map((row, index) => ({
+          id: row.id || `${label}-${row.title || "sem-titulo"}-${index}`,
+          title: row.title || "-",
+          stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          dateValue: formatDealDate(getFieldValue(row, dateField)),
+        })),
+    [rows, label, dateField]
+  );
+  const hasRows = mappedRows.length > 0;
+  const handleValueCommand = (event) => {
+    const isCommandPressed = event.ctrlKey || event.metaKey;
+    if (!isCommandPressed) return;
+    if (loading || !hasRows) return;
+    setShowSheet((prev) => !prev);
+  };
+
   return (
     <Card style={{}}>
       {/* Header */}
@@ -41,7 +126,18 @@ function KPICard({ icon, label, value, qty, delta, up }) {
       </div>
 
       {/* Valor principal */}
-      <div style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)", lineHeight: 1 }}>
+      <div
+        onClick={handleValueCommand}
+        title={hasRows ? "Segure Ctrl e clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
+        style={{
+          fontSize: 20,
+          fontWeight: 700,
+          color: "var(--text-primary)",
+          lineHeight: 1,
+          cursor: loading || !hasRows ? "default" : "pointer",
+          userSelect: "none",
+        }}
+      >
         {value}
       </div>
 
@@ -56,6 +152,34 @@ function KPICard({ icon, label, value, qty, delta, up }) {
         </div>
         <Sparkline up={up} />
       </div>
+
+      {showSheet && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden" }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            {sheetTitle}
+          </div>
+          <div style={{ maxHeight: 180, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mappedRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -69,16 +193,42 @@ const CustomTooltip = ({ active, payload, label }) => {
     </div>
   );
 };
-function GaugeCard({ percent, value, count }) {
+function GaugeCard({ percent, value, count, rows = [], loading = false, dateField = "datE_MODIFY" }) {
+  const [showSheet, setShowSheet] = useState(false);
+  const mappedRows = useMemo(
+    () =>
+      [...rows]
+        .sort((a, b) =>
+          resolveStageLabel(a?.stagE_ID || "").localeCompare(resolveStageLabel(b?.stagE_ID || ""), "pt-BR")
+        )
+        .map((row, index) => ({
+          id: row.id || `${row.title || "sem-titulo"}-${index}`,
+          title: row.title || "-",
+          stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          dateValue: formatDealDate(getFieldValue(row, dateField)),
+        })),
+    [rows, dateField]
+  );
+  const hasRows = mappedRows.length > 0;
+  const handleValueCommand = (event) => {
+    const isCommandPressed = event.ctrlKey || event.metaKey;
+    if (!isCommandPressed) return;
+    if (loading || !hasRows) return;
+    setShowSheet((prev) => !prev);
+  };
+
   const r = 54;
   const circ = Math.PI * r; // semicírculo
   const fill = (percent / 100) * circ;
 
   return (
     <Card style={{}}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>🏠</span>
-        <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>🏠</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
+        </div>
+
       </div>
 
       <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 0" }}>
@@ -101,13 +251,47 @@ function GaugeCard({ percent, value, count }) {
         </svg>
       </div>
 
-     <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
-  <span style={{ fontSize: 20, color: "#000" }}>{value}</span>
-  <span style={{
-    background: "var(--border)", color: "var(--text-secondary)",
-    borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 600,
-  }}>{count}</span>
-</div>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
+        <span
+          onClick={handleValueCommand}
+          title={hasRows ? "Segure Ctrl e clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
+          style={{ fontSize: 20, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
+        >
+          {value}
+        </span>
+        <span style={{
+          background: "var(--border)", color: "var(--text-secondary)",
+          borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 600,
+        }}>{count}</span>
+      </div>
+
+      {showSheet && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden" }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            Propostas em andamento
+          </div>
+          <div style={{ maxHeight: 180, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mappedRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -404,7 +588,7 @@ export default function DashboardPage() {
   const abertura = useKpiAbertura(negocios);
   const emAndamento = useKpiEmAndamento(negocios);
   const aprovado = useKpiAprovado(negocios);
-  const emitido = useKpiEmitido(negocios, aprovado.filtered ?? []);
+  const emitido = useKpiEmitido(negocios);
 
   //visão volume por banco
   const bancos = useGraficoBancos(negocios);
@@ -498,11 +682,18 @@ export default function DashboardPage() {
     qty={loading ? "-" : abertura.qty}
     delta=""
     up={true}
+    rows={abertura.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas em abertura"
+    dateField="datE_CREATE"
   />
   <GaugeCard
     percent={emAndamento.percent}
     value={emAndamento.formatted}
     count={emAndamento.qty}
+    rows={emAndamento.filtered ?? []}
+    loading={loading}
+    dateField="datE_MODIFY"
   />
   <KPICard
     icon="🏢"
@@ -511,6 +702,10 @@ export default function DashboardPage() {
     qty={loading ? "-" : aprovado.qty}
     delta={loading ? "" : aprovado.delta}
     up={true}
+    rows={aprovado.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas aprovadas"
+    dateField={["uF_CRM_1741716991", "UF_CRM_1741716991"]}
   />
   <KPICard
     icon="✅"
@@ -519,6 +714,10 @@ export default function DashboardPage() {
     qty={loading ? "-" : emitido.qty}
    delta={loading ? "" : emitido.delta}
     up={true}
+    rows={emitido.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas emitidas"
+    dateField={["uF_CRM_1741715854", "UF_CRM_1741715854"]}
   />
 </div>
       </div>

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 export function useKpiAbertura(negocios) {
   return useMemo(() => {
+    const filtered = negocios;
     const qty   = negocios.length;
     const total = negocios.reduce((sum, n) => {
       const v = parseFloat(n.opportunity);
@@ -14,6 +15,6 @@ export function useKpiAbertura(negocios) {
       maximumFractionDigits: 0,
     });
 
-    return { qty, total, formatted };
+    return { qty, total, formatted, filtered };
   }, [negocios]);
 }
