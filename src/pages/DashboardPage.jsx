@@ -30,6 +30,7 @@ import { useGraficoPipe } from "../hooks/useGraficoPipe";
 import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
 import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
+import { useEmpreendimento } from "../hooks/useEmpreendimento";
 import { useUsuario } from "../hooks/useUsuario";
 
 const PIPE_STAGE_CONFIG = [
@@ -606,6 +607,7 @@ export default function DashboardPage() {
   const userBitrixId = usuario?.idBitrix ?? usuario?.ID_Bitrix ?? null;
   const bitrixIdKey = userBitrixId != null ? String(userBitrixId).trim() : "";
   const buildingBgImage = BUILDING_BG_BY_BITRIX_ID[bitrixIdKey];
+  const { empreendimento } = useEmpreendimento(userBitrixId);
   const { negocios, loading,error } = useNegocios(userBitrixId);
   useEffect(() => {
     if (!loadingUser && userBitrixId != null && !buildingBgImage && typeof console !== "undefined") {
@@ -632,6 +634,18 @@ export default function DashboardPage() {
 
   //tabela clientes
   const clientes = useTabelaClientes(negocios);
+  const empreendimentoCard = useMemo(() => {
+    return {
+      name: empreendimento?.name || "",
+      address: empreendimento?.address || "",
+      description: "SEM DESCRIÇÃO",
+      area: empreendimento?.area || "",
+      rooms: empreendimento?.rooms || "",
+      suites: empreendimento?.suites || "",
+      garage: empreendimento?.garage || "",
+      link: empreendimento?.link || "#",
+    };
+  }, [empreendimento]);
 
   return (
     <PageWrapper>
@@ -647,7 +661,7 @@ export default function DashboardPage() {
       {/* Property Feature Card */}
       <Card style={{
         background: "linear-gradient(160deg, #003a5d 0%, #003a5d 55%, #3b82f6 100%)",
-        color: "white", minWidth: 380, 
+        color: "white", minWidth: 550,
         display: "flex", flexDirection: "column", justifyContent: "space-between",
         overflow: "hidden", position: "relative",
         boxShadow: "0 4px 20px rgba(30,58,138,0.35)",
@@ -667,23 +681,23 @@ export default function DashboardPage() {
             <span style={{ background: "rgba(255,255,255,0.15)", borderRadius: 20, padding: "3px 10px", fontSize: 10, fontWeight: 700, letterSpacing: "0.05em" }}></span>
           </div>
           <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.25, marginBottom: 4 }}>
-            B.Great Nova Suíça
+            {empreendimentoCard.name}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, opacity: 0.75, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><path d="M5.5 0C2.46 0 0 2.46 0 5.5c0 3.85 5.5 7.5 5.5 7.5S11 9.35 11 5.5C11 2.46 8.54 0 5.5 0zm0 7.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fill="currentColor"/></svg>
-            Aos pés do Nova Suíça
+            {empreendimentoCard.address}
           </div>
           <div style={{ fontSize: 11, opacity: 0.82, lineHeight: 1.55, marginBottom: 16 }}>
-            Apartamentos práticos e modernos de 2 e 3 suítes, com plantas entre 74 e 90m². A 3 minutos do Parque Vaca Brava.
+            {empreendimentoCard.description}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 8px" }}>
             {[
-              { icon: <AreaIcon />,  label: "74 a 90m²"     },
-              { icon: <BedIcon />,   label: "2 e 3 Quartos" },
-              { icon: <SuiteIcon />, label: "2 e 3 Suítes"  },
-              { icon: <CarIcon />,   label: "1 e 2 Vagas"   },
-            ].map(s => (
+              { icon: <AreaIcon />,  label: empreendimentoCard.area   },
+              { icon: <BedIcon />,   label: empreendimentoCard.rooms  },
+              { icon: <CarIcon />,   label: empreendimentoCard.garage },
+              {icon: <SuiteIcon/>, label: empreendimentoCard.suites}
+            ].filter((s) => Boolean(s.label)).map(s => (
               <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 7 }}>
                 <div style={{ opacity: 0.85, flexShrink: 0 }}>{s.icon}</div>
                 <span style={{ fontSize: 11, fontWeight: 500 }}>{s.label}</span>
@@ -692,7 +706,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-       <a  href="https://bambui.com.br/lancamento/bgreat-nova-suica/"
+       <a  href={empreendimentoCard.link}
         target="_blank"
         rel="noopener noreferrer"
         style={{
