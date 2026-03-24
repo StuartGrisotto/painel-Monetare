@@ -12,10 +12,14 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isAdminByProfile());
+      // Owner can always read/write own profile.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid;
+
+      // Admin can read/list/update/delete all users.
+      allow get: if isAdminByProfile();
       allow list: if isAdminByProfile();
-      allow create, update: if signedIn() && (request.auth.uid == uid || isAdminByProfile());
-      allow delete: if isAdminByProfile();
+      allow create, update, delete: if isAdminByProfile();
     }
   }
 }

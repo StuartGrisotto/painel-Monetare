@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../features/auth/firebaseAuth";
 import { useAuth } from "../features/auth/AuthContext";
+import { getCurrentUserRecordWithFallback } from "../features/auth/userDirectory";
 
 export function useUsuario() {
   const { currentUser, isLoading: loadingAuth } = useAuth();
@@ -9,14 +8,36 @@ export function useUsuario() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (loadingAuth) return;
-    if (!currentUser) { setUsuario(null); setLoading(false); return; }
+    let cancelled = false;
 
-    getDoc(doc(db, "users", currentUser.uid))
-      .then(snap => {
-        if (snap.exists()) setUsuario(snap.data());
+    if (loadingAuth) return;
+    if (!currentUser) {
+      setUsuario(null);
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoading(true);
+
+    getCurrentUserRecordWithFallback(currentUser.uid)
+      .then((profile) => {
+        if (cancelled) return;
+        setUsuario(profile);
       })
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (cancelled) return;
+        setUsuario(null);
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser, loadingAuth]);
 
   return { usuario, loading };

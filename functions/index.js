@@ -163,28 +163,43 @@ exports.getCurrentUserProfile = onCall(async (request) => {
     .trim()
     .toLowerCase();
 
+  const byEmailFallback = async () => {
+    if (!tokenEmail) return null;
+
+    const byEmailSnap = await db
+      .collection(USERS_COLLECTION)
+      .where("email", "==", tokenEmail)
+      .limit(1)
+      .get();
+
+    if (byEmailSnap.empty) {
+      return null;
+    }
+
+    const foundDoc = byEmailSnap.docs[0];
+    const found = foundDoc.data() || {};
+
+    return normalizeUserProfilePayload({
+      ...found,
+      uid: found.uid || foundDoc.id,
+    });
+  };
+
   const directDoc = await db.collection(USERS_COLLECTION).doc(uid).get();
   if (directDoc.exists) {
-    return normalizeUserProfilePayload(directDoc.data() || {});
+    const directProfile = normalizeUserProfilePayload({
+      ...(directDoc.data() || {}),
+      uid,
+    });
+
+    // If direct profile is incomplete, try fallback by email.
+    if (directProfile.ID_Bitrix != null) {
+      return directProfile;
+    }
+
+    const fallbackProfile = await byEmailFallback();
+    return fallbackProfile || directProfile;
   }
 
-  if (!tokenEmail) {
-    return null;
-  }
-
-  const byEmailSnap = await db
-    .collection(USERS_COLLECTION)
-    .where("email", "==", tokenEmail)
-    .limit(1)
-    .get();
-
-  if (byEmailSnap.empty) {
-    return null;
-  }
-
-  const found = byEmailSnap.docs[0].data() || {};
-  return normalizeUserProfilePayload({
-    ...found,
-    uid: found.uid || byEmailSnap.docs[0].id,
-  });
+  return await byEmailFallback();
 });

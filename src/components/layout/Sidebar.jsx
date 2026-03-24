@@ -66,7 +66,7 @@ export default function Sidebar() {
         background: "white",
         display: "flex",
         flexDirection: "column",
-        height: "100vh",
+        height: "calc(100vh / var(--ui-scale, 1))",
         position: "fixed",
         left: 0,
         top: 0,

@@ -111,23 +111,36 @@ export async function getCurrentUserRecord(uid) {
 }
 
 export async function getCurrentUserRecordWithFallback(uid) {
+  let localRecord = null;
+
   try {
-    const localRecord = await getCurrentUserRecord(uid);
-    if (localRecord) return localRecord;
+    localRecord = await getCurrentUserRecord(uid);
+    if (localRecord?.idBitrix != null) return localRecord;
   } catch {
     // fallback to callable
   }
 
-  if (!functionsClient) return null;
+  if (!functionsClient) return localRecord;
 
   try {
     const callable = httpsCallable(functionsClient, "getCurrentUserProfile");
     const response = await callable({});
     const data = response?.data;
-    if (!data) return null;
-    return normalizeProfile(data);
-  } catch {
-    return null;
+    if (!data) return localRecord;
+
+    const remoteRecord = normalizeProfile(data);
+    if (!remoteRecord) return localRecord;
+
+    if (remoteRecord.idBitrix != null) return remoteRecord;
+    return localRecord || remoteRecord;
+  } catch (error) {
+    if (typeof console !== "undefined") {
+      console.warn(
+        "[userDirectory] Falha ao buscar perfil via getCurrentUserProfile.",
+        { uid, error }
+      );
+    }
+    return localRecord;
   }
 }
 

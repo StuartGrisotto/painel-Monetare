@@ -217,6 +217,7 @@ export function PricingPage() {
 export function SettingsPage() {
   const { currentUser } = useAuth();
   const email = currentUser?.email ?? "";
+  const firebaseProjectId = process.env.REACT_APP_FIREBASE_PROJECT_ID || "-";
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
   const [currentUserProfileLoading, setCurrentUserProfileLoading] = useState(true);
   const [users, setUsers] = useState([]);
@@ -416,11 +417,31 @@ export function SettingsPage() {
       : null);
 
   const otherUsers = users.filter((u) => u.uid !== currentUser?.uid);
+  const hasProfileMismatch =
+    !currentUserProfileLoading &&
+    Boolean(currentUser?.uid) &&
+    !currentUserProfile;
 
   return (
     <PageWrapper>
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Settings</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {hasProfileMismatch && (
+          <Card style={{ border: "1px solid var(--amber-light)", background: "#fffbeb" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#92400e", marginBottom: 4 }}>
+              Perfil Firestore não carregado
+            </div>
+            <div style={{ fontSize: 12, color: "#78350f", lineHeight: 1.45 }}>
+              UID autenticado: <strong>{currentUser?.uid || "-"}</strong> | Projeto:{" "}
+              <strong>{firebaseProjectId}</strong>.
+            </div>
+            <div style={{ fontSize: 12, color: "#78350f", lineHeight: 1.45 }}>
+              O app está usando fallback local sem ID_Bitrix. Valide se existe{" "}
+              <strong>users/{currentUser?.uid}</strong> neste mesmo projeto e se a leitura está permitida.
+            </div>
+          </Card>
+        )}
+
         <Card>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid var(--border-light)" }}>
             Profile

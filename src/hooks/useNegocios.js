@@ -7,8 +7,15 @@ export function useNegocios(idBitrix) {
   const [error, setError]       = useState(null);
 
   useEffect(() => {
-    if (!idBitrix) return;
+    if (!idBitrix) {
+      setNegocios([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
+    setError(null);
     fetchNegocios(idBitrix)
       .then(setNegocios)
       .catch(setError)

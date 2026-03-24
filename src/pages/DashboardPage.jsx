@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie,LabelList ,
@@ -8,7 +8,17 @@ import { kpiCards, monthlyRevenue, saleReport, recentActivities,
   rentalApplications,emAndamentoGauge,descartePorMotivo, 
   unidadesFinalizacao,pipeOperacional 
 } from "../data/mockData";
-import buildingImg from "../assets/Imagens/bgreate_nova_suica.jpeg";
+import bgreatNovaSuicaImg from "../assets/Imagens/bgreate_nova_suica.jpeg";
+import bosqueDosBuritisImg from "../assets/Imagens/BOSQUE DOS BURITIS.png";
+import casa35Img from "../assets/Imagens/CASA 35.png";
+import copasDoBosqueImg from "../assets/Imagens/COPAS DO BOSQUE.jpg";
+import jardaByPalmeImg from "../assets/Imagens/Jardã by palme.png";
+import leJardinImg from "../assets/Imagens/LE JARDIN.png";
+import lodgeImg from "../assets/Imagens/Lodge.png";
+import maestroImg from "../assets/Imagens/maestro.png";
+import metropolitanBuenoImg from "../assets/Imagens/METROPOLITAN BUENO.png";
+import urbanGardenImg from "../assets/Imagens/URBAN GARDEN.png";
+import wish675Img from "../assets/Imagens/WISH 675.png";
 
 import { useNegocios }    from "../hooks/useNegocios";
 import { useKpiAbertura } from "../hooks/useKpiAbertura";
@@ -23,23 +33,29 @@ import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useUsuario } from "../hooks/useUsuario";
 
 const PIPE_STAGE_CONFIG = [
-  { stageId: "C26:NEW", label: "Analise de credito" },
+  { stageId: "C26:NEW", label: "Lead" },
   { stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
   { stageId: "C26:UC_CZO1G1", label: "Simulação Enviada" },
   { stageId: "C26:PREPARATION", label: "Retornar" },
   { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
   { stageId: "C26:UC_300GZF", label: "Standby" },
-  { stageId: "FINAL_INVOICE", label: "Emissão de Contrato"},
-  { stageId: "UC_5NN4RE", label: "CHECKLIST"},
-  { stageId: "UC_EVVWPI", label: "Finalizados"},
-  {stageId: "UC_JJV3IE", label: "StandBy"},
-  {stageId: "LOSE", label: "Descarte"},
-  {stageId: "C26:LOSE", label: "Descarte"},
-  {stageId: "PREPAYMENT_INVOICE", label: "Montagem de dossiê"},
-  {stageId: "NEW", label: "Analise de credito"},
-  {stageId: "PREPARATION", label: "Analise de garantia"},
-  {stageId: "EXECUTING", label: "Analise Juridica"}
+  { stageId: "LOSE", label: "Descarte" },
+  { stageId: "C26:LOSE", label: "Descarte" },
 ];
+
+const BUILDING_BG_BY_BITRIX_ID = {
+  "1156": bgreatNovaSuicaImg,
+  "1158": bosqueDosBuritisImg,
+  "1164": casa35Img,
+  "1166": copasDoBosqueImg,
+  "1136": jardaByPalmeImg,
+  "1148": leJardinImg,
+  "1152": lodgeImg,
+  "1138": maestroImg,
+  "1160": metropolitanBuenoImg,
+  "1154": urbanGardenImg,
+  "1162": wish675Img,
+};
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
   acc[item.stageId] = item.label;
@@ -339,7 +355,7 @@ function FunnelChart({ data }) {
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
               }}>
-                {item.fase} — {fmt(item.total)} | {item.qty}
+                {item.fase} - {fmt(item.total)} | {item.qty}
               </span>
             </div>
           );
@@ -425,6 +441,7 @@ function DonutBancos({ data }) {
 
 
 function BarraPipe({ data }) {
+  const visibleData = (data || []).filter((item) => Number(item?.qty) > 0);
   const fmt = v => v >= 1000000
     ? `R$ ${(v/1000000).toFixed(1)}mi`
     : `R$ ${(v/1000).toFixed(0)}k`;
@@ -433,7 +450,7 @@ function BarraPipe({ data }) {
     <Card style={{ flex: 2 }}>
       <SectionHeader title="PIPE por Estágio" />
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={data} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
+        <BarChart data={visibleData} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
           <XAxis
             dataKey="label"
             axisLine={false} tickLine={false}
@@ -460,10 +477,10 @@ function BarraPipe({ data }) {
   }}
   labelStyle={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}
   itemStyle={{ color: "var(--text-secondary)" }}
-  cursor={{ fill: "var(--border-light)" }}
+          cursor={{ fill: "var(--border-light)" }}
 />
           <Bar dataKey="qty" radius={[6, 6, 0, 0]}>
-            {data.map((entry, i) => (
+            {visibleData.map((entry, i) => (
               <Cell key={i} fill={entry.descarte ? "#ef4444" : "#003a5d"} />
             ))}
           </Bar>
@@ -586,7 +603,15 @@ export default function DashboardPage() {
   
  
   const { usuario, loading: loadingUser } = useUsuario();
-  const { negocios, loading,error } = useNegocios(usuario?.ID_Bitrix);
+  const userBitrixId = usuario?.idBitrix ?? usuario?.ID_Bitrix ?? null;
+  const bitrixIdKey = userBitrixId != null ? String(userBitrixId).trim() : "";
+  const buildingBgImage = BUILDING_BG_BY_BITRIX_ID[bitrixIdKey];
+  const { negocios, loading,error } = useNegocios(userBitrixId);
+  useEffect(() => {
+    if (!loadingUser && userBitrixId != null && !buildingBgImage && typeof console !== "undefined") {
+      console.warn("[DashboardPage] ID_Bitrix sem imagem mapeada:", userBitrixId);
+    }
+  }, [loadingUser, userBitrixId, buildingBgImage]);
   //cards
   const abertura = useKpiAbertura(negocios);
   const emAndamento = useKpiEmAndamento(negocios);
@@ -630,8 +655,11 @@ export default function DashboardPage() {
 
         <div style={{
           position: "absolute", inset: 0,
-          background: `url(${buildingImg}) center/cover`,
-          opacity: 0.18,
+          backgroundImage: buildingBgImage ? `url("${buildingBgImage}")` : "none",
+          backgroundPosition: "center",
+          backgroundSize: "cover",
+          backgroundRepeat: "no-repeat",
+          opacity: 0.45,
         }} />
 
         <div style={{ position: "relative" }}>
@@ -784,3 +812,5 @@ function SuiteIcon() {
 function CarIcon() {
   return <svg viewBox="0 0 24 24" {...s}><path d="M5 11l1.5-4.5h11L19 11"/><rect x="2" y="11" width="20" height="7" rx="1"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>;
 }
+
+

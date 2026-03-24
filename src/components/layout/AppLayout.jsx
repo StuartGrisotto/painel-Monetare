@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -6,9 +7,30 @@ import { SidebarProvider, useSidebar } from "./SidebarContext";
 function Layout() {
   const { collapsed } = useSidebar();
   const sideW = collapsed ? "64px" : "228px";
+  const [uiScale, setUiScale] = useState(1.15);
+
+  useEffect(() => {
+    function handleResize() {
+      setUiScale(window.innerWidth <= 1024 ? 1 : 1.15);
+    }
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+    <div
+      style={{
+        "--ui-scale": uiScale,
+        display: "flex",
+        minHeight: `calc(100vh / ${uiScale})`,
+        width: `calc(100% / ${uiScale})`,
+        background: "var(--bg)",
+        transform: `scale(${uiScale})`,
+        transformOrigin: "top left",
+      }}
+    >
       <Sidebar />
       <div style={{
         marginLeft: sideW,
