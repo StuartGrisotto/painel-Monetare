@@ -20,7 +20,23 @@ import AuthPage from "./features/auth/AuthPage";
 import { AuthProvider } from "./features/auth/AuthContext";
 import ProtectedRoute from "./features/auth/ProtectedRoute";
 import PublicRoute from "./features/auth/PublicRoute";
+import { useUsuario } from "./hooks/useUsuario";
 import "./styles/global.css";
+
+function RoleHomeRedirect() {
+  const { usuario, loading } = useUsuario();
+  if (loading) return null;
+  const isEmpreendimento = Number(usuario?.perfil || 0) === 3;
+  return <Navigate to={isEmpreendimento ? "/dashboard-2" : "/dashboard-1"} replace />;
+}
+
+function Dashboard1Guard() {
+  const { usuario, loading } = useUsuario();
+  if (loading) return null;
+  const isEmpreendimento = Number(usuario?.perfil || 0) === 3;
+  if (isEmpreendimento) return <Navigate to="/dashboard-2" replace />;
+  return <DashboardPage1 />;
+}
 
 export default function App() {
   return (
@@ -43,8 +59,8 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index             element={<Navigate to="/dashboard-1" replace />} />
-            <Route path="dashboard-1"   element={<DashboardPage1 />} />
+            <Route index             element={<RoleHomeRedirect />} />
+            <Route path="dashboard-1"   element={<Dashboard1Guard />} />
             <Route path="dashboard-2"   element={<DashboardPage2 />} />
             <Route path="insight"       element={<InsightPage />} />
             <Route path="listing"       element={<ListingPage />} />
@@ -58,9 +74,9 @@ export default function App() {
             <Route path="settings"      element={<SettingsPage />} />
             <Route path="support"       element={<SupportPage />} />
             <Route path="faq"           element={<FAQPage />} />
-            <Route path="*"             element={<Navigate to="/dashboard-1" replace />} />
+            <Route path="*"             element={<RoleHomeRedirect />} />
           </Route>
-          <Route path="*" element={<Navigate to="/dashboard-1" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

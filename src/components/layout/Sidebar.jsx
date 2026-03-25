@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../../features/auth/AuthContext";
 import { getInitials, getUserProfile } from "../../features/auth/userProfile";
+import { useUsuario } from "../../hooks/useUsuario";
 import simboloAzul from "../../assets/Imagens/Simbolo-Azul.svg";
 
 const NAV_SECTIONS = [
@@ -20,6 +21,7 @@ export default function Sidebar() {
   const { collapsed, toggle } = useSidebar();
   const navigate = useNavigate();
   const { currentUser, signOut } = useAuth();
+  const { usuario } = useUsuario();
   const [, setProfileVersion] = useState(0);
 
   const w = collapsed ? "64px" : "228px";
@@ -27,6 +29,17 @@ export default function Sidebar() {
   const profile = getUserProfile(currentUser);
   const fullName = profile.fullName || "Usuario";
   const initials = getInitials(fullName || email);
+  const perfil = Number(usuario?.perfil || 0);
+  const isAdmin = perfil === 1;
+  const isEmpreendimento = perfil === 3;
+  const navSections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => {
+      if (item.path === "/dashboard-2" && isAdmin) return false;
+      if (item.path === "/dashboard-1" && isEmpreendimento) return false;
+      return true;
+    }),
+  }));
 
   useEffect(() => {
     function handleProfileUpdate() {
@@ -43,6 +56,10 @@ export default function Sidebar() {
     } finally {
       navigate("/login", { replace: true });
     }
+  }
+
+  function handleNavItemClick() {
+    if (!collapsed) toggle();
   }
 
   return (
@@ -109,7 +126,7 @@ export default function Sidebar() {
       </div>
 
       <div style={{ flex: 1, padding: "8px 0", overflowY: "auto", overflowX: "hidden" }}>
-        {NAV_SECTIONS.map((section) => (
+        {navSections.map((section) => (
           <div key={section.label}>
             {!collapsed ? (
               <div
@@ -134,6 +151,7 @@ export default function Sidebar() {
                 key={item.path}
                 to={item.path}
                 end={item.path === "/"}
+                onClick={handleNavItemClick}
                 title={collapsed ? item.label : undefined}
                 style={({ isActive }) => ({
                   display: "flex",

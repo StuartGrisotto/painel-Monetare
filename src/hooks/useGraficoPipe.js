@@ -7,6 +7,7 @@ const PIPE_STAGE_CONFIG = [
   { stageId: "C26:PREPARATION", label: "Retornar" },
   { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
   { stageId: "C26:UC_300GZF", label: "Standby" },
+  { stageId: "C26:UC_309BB3", label: "Aguardando Habite-se" },
   { stageId: "LOSE", label: "Descarte" },
   { stageId: "C26:LOSE", label: "Descarte" },
 ];

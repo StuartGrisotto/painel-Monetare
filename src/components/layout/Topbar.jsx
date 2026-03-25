@@ -5,8 +5,8 @@ import { useEmpreendimento } from "../../hooks/useEmpreendimento";
 import { useUsuario } from "../../hooks/useUsuario";
 
 const PAGE_TITLES = {
-  "/dashboard-1":  "Dashboard 1",
-  "/dashboard-2":  "Dashboard 2",
+  "/dashboard-1":  "Dashboard Geral",
+  "/dashboard-2":  "Dashboard Empreendimentos",
   "/insight":      "Insight",
   "/listing":      "My Listing",
   "/pricing":      "Pricing Plan",
@@ -32,7 +32,7 @@ export default function Topbar() {
 
   const title = useMemo(() => {
     if (location.pathname === "/dashboard-1") {
-      return "Dashboard 1";
+      return "Dashboard Geral";
     }
     return PAGE_TITLES[location.pathname] || "Monetare";
   }, [location.pathname, empreendimentoName]);
