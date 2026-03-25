@@ -42,6 +42,10 @@ const PIPE_STAGE_CONFIG = [
   { stageId: "C26:UC_300GZF", label: "Standby" },
   { stageId: "LOSE", label: "Descarte" },
   { stageId: "C26:LOSE", label: "Descarte" },
+  {stageId: "UC_JJV3IE", label: "Repescagem"},
+  {stageId: "UC_EVVWPI", label: "Finalizados"},
+  {stageId: "UC_5NN4RE", label: "CheckList"},
+  {stageId: "FINAL_INVOICE", label: "Emissão de Contrato"},
 ];
 
 const BUILDING_BG_BY_BITRIX_ID = {

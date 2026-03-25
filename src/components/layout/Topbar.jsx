@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useSidebar } from "./SidebarContext";
+import { useEmpreendimento } from "../../hooks/useEmpreendimento";
+import { useUsuario } from "../../hooks/useUsuario";
 
 const PAGE_TITLES = {
-  "/":             "Painel - B.Great Nova Suíça",
+  "/":             "Painel",
   "/insight":      "Insight",
   "/listing":      "My Listing",
   "/pricing":      "Pricing Plan",
@@ -22,7 +24,18 @@ export default function Topbar() {
   const location = useLocation();
   const { collapsed } = useSidebar();
   const [search, setSearch] = useState("");
-  const title = PAGE_TITLES[location.pathname] || "Realdash";
+  const { usuario } = useUsuario();
+  const userBitrixId = usuario?.idBitrix ?? usuario?.ID_Bitrix ?? null;
+  const { empreendimento } = useEmpreendimento(userBitrixId);
+  const empreendimentoName = empreendimento?.name?.trim() || "";
+
+  const title = useMemo(() => {
+    if (location.pathname === "/") {
+      return empreendimentoName ? `Painel - ${empreendimentoName}` : "Painel";
+    }
+    return PAGE_TITLES[location.pathname] || "Realdash";
+  }, [location.pathname, empreendimentoName]);
+
   const leftOffset = collapsed ? "64px" : "228px";
 
   return (

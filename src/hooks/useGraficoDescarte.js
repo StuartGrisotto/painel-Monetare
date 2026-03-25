@@ -2,10 +2,17 @@
 
 const DESCARTE_MOTIVO_LABEL_BY_CODE = {
   "410292": "Quitar à vista",
-  "410298": "Vendeu ágio",
-  "410324": "Outros",
   "410294": "Fazer distrato",
   "410296": "Fechou com outro correspondente",
+  "410298": "Vendeu ágio",
+  "410324": "Outros",
+  "410332": "Parcela de financiamento maior do que da construtora",
+  "410334": "Esperar habite-se",
+  "410336": "Renda estrangeira",
+  "410338": "Renda não comporta",
+  "410340": "Não quer financiar com brb",
+  "410342": "Fazer sessão de direito – transferência imóvel",
+  "410344": "Sem retorno",
 };
 
 export function useGraficoDescarte(negocios) {

@@ -206,23 +206,3 @@ export async function saveUserProfileRecord(profile) {
   );
 }
 
-export async function createManagedUserRecord({
-  email,
-  password,
-  perfil,
-  idBitrix,
-}) {
-  if (!functionsClient) {
-    throw new Error("Cloud Functions não configurado.");
-  }
-
-  const callable = httpsCallable(functionsClient, "createManagedUser");
-  const normalizedIdBitrix = normalizeIdBitrix(idBitrix);
-  const response = await callable({
-    email,
-    password,
-    perfil: normalizePerfil(perfil),
-    ID_Bitrix: normalizedIdBitrix,
-  });
-  return response?.data || null;
-}
