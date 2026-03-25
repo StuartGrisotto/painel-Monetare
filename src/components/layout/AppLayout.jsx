@@ -26,11 +26,15 @@ function Layout() {
       style={{
         "--ui-scale": uiScale,
         display: "flex",
-        minHeight: `calc(100vh / ${uiScale})`,
+        height: `calc(100vh / ${uiScale})`,
         width: `calc(100% / ${uiScale})`,
         background: "var(--bg)",
         transform: `scale(${uiScale})`,
         transformOrigin: "top left",
+        position: "fixed",
+        top: 0,
+        left: 0,
+        overflow: "hidden",
       }}
     >
       <Sidebar />
@@ -39,14 +43,16 @@ function Layout() {
         flex: 1,
         display: "flex",
         flexDirection: "column",
-        minHeight: "100vh",
+        height: `calc(100vh / ${uiScale})`,
         transition: "margin-left 0.22s cubic-bezier(.4,0,.2,1)",
+        overflow: "hidden",
       }}>
         {!hideTopbar && <Topbar />}
         <main style={{
           marginTop: hideTopbar ? 0 : "var(--topbar-height)",
           flex: 1,
           overflowY: "auto",
+          minHeight: 0,
         }}>
           <Outlet />
         </main>
