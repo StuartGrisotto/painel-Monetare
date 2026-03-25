@@ -128,7 +128,7 @@ export function PricingPage() {
       price: "$79",
       period: "/mo",
       features: ["Up to 25 listings", "Full analytics", "Priority support", "5 agent accounts", "API access"],
-      color: "#3b82f6",
+      color: "#003a5d",
       popular: true,
     },
     {
@@ -787,3 +787,4 @@ export function AppPagesPage() {
     </PageWrapper>
   );
 }
+

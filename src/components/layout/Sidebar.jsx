@@ -10,8 +10,8 @@ const NAV_SECTIONS = [
   {
     label: "Menu",
     items: [
-      { path: "/dashboard-1", icon: "⊞", label: "Dashboard 1" },
-      { path: "/dashboard-2", icon: "⊞", label: "Dashboard 2" },
+      { path: "/dashboard-1", icon: "⊞", label: "Dashboard" },
+      { path: "/dashboard-2", icon: "⊞", label: "Dashboard" },
       { path: "/settings", icon: "⚙", label: "Setting" },
     ],
   },

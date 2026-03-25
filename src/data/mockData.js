@@ -1,9 +1,9 @@
-// ── Dashboard ─────────────────────────────────────────
+﻿// â”€â”€ Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const kpiCards = [
-  { icon: "💰", label: "Abertura",     value: "$55,450", qty:120, delta: "+12.06%", up: true  },
-  { icon: "🏠", label: "Em andamento",     value: "5,450", qty:5,  delta: "-02.08%", up: false },
-  { icon: "🏢", label: "Aprovado",     value: "15,450", qty:8, delta: "+01.00%", up: true  },
-  { icon: "✅", label: "Emitido",value: "25,450",qty:15,  delta: "+08.00%", up: true  },
+  { icon: "ðŸ’°", label: "Abertura",     value: "$55,450", qty:120, delta: "+12.06%", up: true  },
+  { icon: "ðŸ ", label: "Em andamento",     value: "5,450", qty:5,  delta: "-02.08%", up: false },
+  { icon: "ðŸ¢", label: "Aprovado",     value: "15,450", qty:8, delta: "+01.00%", up: true  },
+  { icon: "âœ…", label: "Emitido",value: "25,450",qty:15,  delta: "+08.00%", up: true  },
 ];
 export const emAndamentoGauge = {
   percent: 29,
@@ -27,20 +27,20 @@ export const monthlyRevenue = [
 ];
 
 export const saleReport = [
-  { name: "Itaú",    value: 15, color: "#f59e0b" },
+  { name: "Itau",    value: 15, color: "#f59e0b" },
   { name: "Santander",value: 13, color: "#6366f1" },
-  { name: "BRB",     value: 46, color: "#3b82f6" },
+  { name: "BRB",     value: 46, color: "#003a5d" },
   { name: "Bradesco",          value: 26, color: "#e2e8f0" },
 ];
 
 export const recentActivities = [
-  { name: "Omar Khan",    action: "paid rent invoice",       id: "ES-3258X", time: "2 mins ago",  avatar: "OK", color: "#3b82f6" },
+  { name: "Omar Khan",    action: "paid rent invoice",       id: "ES-3258X", time: "2 mins ago",  avatar: "OK", color: "#003a5d" },
   { name: "Lisa Park",    action: "submitted application",   id: "ES-4891B", time: "15 mins ago", avatar: "LP", color: "#6366f1" },
   { name: "Tom Reed",     action: "signed lease agreement",  id: "ES-7723C", time: "1 hr ago",    avatar: "TR", color: "#22c55e" },
   { name: "Maria Santos", action: "requested maintenance",   id: "ES-9012D", time: "3 hrs ago",   avatar: "MS", color: "#f59e0b" },
 ];
 
-// ── My Listing ─────────────────────────────────────────
+// â”€â”€ My Listing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const listings = [
   { id: 1, title: "Luxury Penthouse Suite",  address: "123 Skyline Blvd, Manhattan",  type: "Sale",   price: "$1,250,000", beds: 3, baths: 2, sqft: "2,100", status: "Active",  img: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&q=80" },
   { id: 2, title: "Modern Studio Apartment", address: "45 West Ave, Brooklyn",         type: "Rent",   price: "$2,800/mo",  beds: 1, baths: 1, sqft: "620",   status: "Active",  img: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400&q=80" },
@@ -50,7 +50,7 @@ export const listings = [
   { id: 6, title: "Waterfront Condo",        address: "7 Harbor View, Jersey City",    type: "Rent",   price: "$4,200/mo",  beds: 2, baths: 2, sqft: "1,100", status: "Active",  img: "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=400&q=80" },
 ];
 
-// ── Rent Applications ──────────────────────────────────
+// â”€â”€ Rent Applications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const rentalApplications = [
   { id: "APP-001", name: "Marcus Johnson",  email: "marcus@email.com",  applied: "12 Jun 2024", time: "10:30 AM", price: "$1,200", property: "Modern Studio Apartment", status: "Pending"  },
   { id: "APP-002", name: "Sarah Williams",  email: "sarah@email.com",   applied: "11 Jun 2024", time: "02:15 PM", price: "$2,450", property: "Downtown Loft",           status: "Approved" },
@@ -60,7 +60,7 @@ export const rentalApplications = [
   { id: "APP-006", name: "Aisha Patel",     email: "aisha@email.com",   applied: "07 Jun 2024", time: "03:30 PM", price: "$2,100", property: "Suburban Villa",          status: "Pending"  },
 ];
 
-// ── Transactions ───────────────────────────────────────
+// â”€â”€ Transactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const transactions = [
   { id: "TXN-9812", date: "14 Jun 2024", type: "Rent Payment",    property: "Modern Studio Apartment", tenant: "Sarah Williams",  amount: "+$2,800", status: "Completed" },
   { id: "TXN-9811", date: "13 Jun 2024", type: "Sale Deposit",    property: "Luxury Penthouse Suite",  tenant: "Marcus Johnson",  amount: "+$62,500",status: "Completed" },
@@ -71,19 +71,19 @@ export const transactions = [
   { id: "TXN-9806", date: "08 Jun 2024", type: "Late Fee",        property: "Modern Studio Apartment", tenant: "Sarah Williams",  amount: "+$75",    status: "Completed" },
 ];
 
-// ── Agents ─────────────────────────────────────────────
+// â”€â”€ Agents â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const agents = [
-  { id: 1, name: "Rachel Torres",  role: "Senior Agent",   deals: 48, revenue: "$2.4M", rating: 4.9, avatar: "RT", color: "#3b82f6", phone: "+1 (555) 001-2345", email: "rachel@realdash.com"  },
+  { id: 1, name: "Rachel Torres",  role: "Senior Agent",   deals: 48, revenue: "$2.4M", rating: 4.9, avatar: "RT", color: "#003a5d", phone: "+1 (555) 001-2345", email: "rachel@realdash.com"  },
   { id: 2, name: "Kevin Adeyemi",  role: "Property Agent", deals: 35, revenue: "$1.8M", rating: 4.7, avatar: "KA", color: "#6366f1", phone: "+1 (555) 002-3456", email: "kevin@realdash.com"   },
-  { id: 3, name: "Nina Bergström", role: "Listing Agent",  deals: 29, revenue: "$1.2M", rating: 4.6, avatar: "NB", color: "#22c55e", phone: "+1 (555) 003-4567", email: "nina@realdash.com"    },
+  { id: 3, name: "Nina Bergstrom", role: "Listing Agent",  deals: 29, revenue: "$1.2M", rating: 4.6, avatar: "NB", color: "#22c55e", phone: "+1 (555) 003-4567", email: "nina@realdash.com"    },
   { id: 4, name: "Omar Hassan",    role: "Senior Agent",   deals: 52, revenue: "$3.1M", rating: 5.0, avatar: "OH", color: "#f59e0b", phone: "+1 (555) 004-5678", email: "omar@realdash.com"    },
   { id: 5, name: "Priya Nair",     role: "Junior Agent",   deals: 12, revenue: "$480K", rating: 4.3, avatar: "PN", color: "#ef4444", phone: "+1 (555) 005-6789", email: "priya@realdash.com"   },
   { id: 6, name: "Leo Marchetti",  role: "Property Agent", deals: 40, revenue: "$2.0M", rating: 4.8, avatar: "LM", color: "#0ea5e9", phone: "+1 (555) 006-7890", email: "leo@realdash.com"     },
 ];
 
-// ── Messages ───────────────────────────────────────────
+// â”€â”€ Messages â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const messages = [
-  { id: 1, from: "Marcus Johnson",  avatar: "MJ", color: "#3b82f6", time: "10:30 AM", preview: "Hi, I wanted to follow up on my application for the Modern Studio...", unread: 2  },
+  { id: 1, from: "Marcus Johnson",  avatar: "MJ", color: "#003a5d", time: "10:30 AM", preview: "Hi, I wanted to follow up on my application for the Modern Studio...", unread: 2  },
   { id: 2, from: "Sarah Williams",  avatar: "SW", color: "#6366f1", time: "Yesterday", preview: "Thank you for approving my application! When can I sign the lease?",   unread: 0  },
   { id: 3, from: "David Chen",      avatar: "DC", color: "#22c55e", time: "Yesterday", preview: "Could you let me know the outcome of my application for the Cozy...",  unread: 1  },
   { id: 4, from: "Emma Davis",      avatar: "ED", color: "#f59e0b", time: "Mon",       preview: "I'm interested in viewing the Luxury Penthouse Suite. Is it still...",  unread: 0  },
@@ -98,24 +98,24 @@ export const messageThread = [
   { id: 5, from: "Marcus Johnson", me: false, text: "Sure, I'll send it right away. Thanks for getting back to me so quickly!",                                time: "10:35 AM" },
 ];
 
-// ── History ────────────────────────────────────────────
+// â”€â”€ History â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const historyItems = [
   { date: "June 2024",  events: [
-    { id: "H-001", type: "Sold",     property: "Suburban Villa",          address: "15 Garden Lane, NJ",   price: "$540,000", date: "14 Jun",  icon: "🏡" },
-    { id: "H-002", type: "Rented",   property: "Downtown Loft",           address: "200 Canal St, SoHo",   price: "$3,500/mo",date: "11 Jun",  icon: "🔑" },
-    { id: "H-003", type: "Listed",   property: "Waterfront Condo",        address: "7 Harbor View, JC",    price: "$4,200/mo",date: "08 Jun",  icon: "📋" },
+    { id: "H-001", type: "Sold",     property: "Suburban Villa",          address: "15 Garden Lane, NJ",   price: "$540,000", date: "14 Jun",  icon: "ðŸ¡" },
+    { id: "H-002", type: "Rented",   property: "Downtown Loft",           address: "200 Canal St, SoHo",   price: "$3,500/mo",date: "11 Jun",  icon: "ðŸ”‘" },
+    { id: "H-003", type: "Listed",   property: "Waterfront Condo",        address: "7 Harbor View, JC",    price: "$4,200/mo",date: "08 Jun",  icon: "ðŸ“‹" },
   ]},
   { date: "May 2024",   events: [
-    { id: "H-004", type: "Sold",     property: "Cozy Family Home",        address: "88 Oak Street, Queens",price: "$875,000", date: "28 May",  icon: "🏡" },
-    { id: "H-005", type: "Listed",   property: "Modern Studio Apartment", address: "45 West Ave, Brooklyn",price: "$2,800/mo",date: "15 May",  icon: "📋" },
+    { id: "H-004", type: "Sold",     property: "Cozy Family Home",        address: "88 Oak Street, Queens",price: "$875,000", date: "28 May",  icon: "ðŸ¡" },
+    { id: "H-005", type: "Listed",   property: "Modern Studio Apartment", address: "45 West Ave, Brooklyn",price: "$2,800/mo",date: "15 May",  icon: "ðŸ“‹" },
   ]},
 ];
 export const descartePorMotivo = {
   total: 24,
   items: [
-    { motivo: "Quitar à vista",              qty: 12, value: 1431800  },
+    { motivo: "Quitar a vista",              qty: 12, value: 1431800  },
     { motivo: "Outros",                      qty: 8,  value: 6230632  },
-    { motivo: "Vendeu ágio",                 qty: 2,  value: 779650   },
+    { motivo: "Vendeu agio",                 qty: 2,  value: 779650   },
     { motivo: "Fazer distrato",              qty: 1,  value: 1        },
     { motivo: "Fechou c/ outro corresp.",    qty: 1,  value: 1        },
   ],
@@ -132,12 +132,12 @@ export const unidadesFinalizacao = [
 
 export const pipeOperacional = [
   { fase: "Novas propostas",      value: 155700000, qty: 54 },
-  { fase: "Análise de crédito",   value: 9100000,   qty: 14 },
-  { fase: "Análise de garantia",  value: 2900000,   qty: 7  },
-  { fase: "Montagem de dossiê",   value: 0,         qty: 0  },
-  { fase: "Análise jurídica",     value: 2000000,   qty: 2  },
-  { fase: "Emissão de contrato",  value: 500100,    qty: 1  },
+  { fase: "Analise de credito",   value: 9100000,   qty: 14 },
+  { fase: "Analise de garantia",  value: 2900000,   qty: 7  },
+  { fase: "Montagem de dossie",   value: 0,         qty: 0  },
+  { fase: "Analise juridica",     value: 2000000,   qty: 2  },
+  { fase: "Emissao de contrato",  value: 500100,    qty: 1  },
   { fase: "Assinatura",           value: 0,         qty: 0  },
   { fase: "Registro",             value: 335300,    qty: 1  },
-  { fase: "Liberação de recurso", value: 2400000,   qty: 6  },
+  { fase: "Liberacao de recurso", value: 2400000,   qty: 6  },
 ];

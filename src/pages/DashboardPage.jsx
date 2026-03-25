@@ -263,11 +263,11 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
 {/* Progresso */}
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
-  fill="none" stroke="#3b82f6" strokeWidth="18" strokeLinecap="round"
+  fill="none" stroke="#003a5d" strokeWidth="18" strokeLinecap="round"
   strokeDasharray={`${(percent / 100) * 172} 172`}
 />
           {/* Texto % */}
-          <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#3b82f6">
+          <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#003a5d">
             {percent}%
           </text>
         </svg>
@@ -536,7 +536,7 @@ function DescartePorMotivo({ data }) {
                     ? "linear-gradient(90deg, #ef4444, #f87171)"
                     : i === 1
                     ? "linear-gradient(90deg, #f97316, #fb923c)"
-                    : "linear-gradient(90deg, #3b82f6, #60a5fa)",
+                    : "linear-gradient(90deg, #003a5d, #60a5fa)",
                   transition: "width 0.6s ease",
                 }} />
               </div>
@@ -681,7 +681,7 @@ export default function DashboardPage() {
       <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
       {/* Property Feature Card */}
       <Card style={{
-        background: "linear-gradient(160deg, #003a5d 0%, #003a5d 55%, #3b82f6 100%)",
+        background: "linear-gradient(160deg, #003a5d 0%, #003a5d 55%, #003a5d 100%)",
         color: "white", minWidth: 550,
         display: "flex", flexDirection: "column", justifyContent: "space-between",
         overflow: "hidden", position: "relative",
@@ -852,5 +852,6 @@ function SuiteIcon() {
 function CarIcon() {
   return <svg viewBox="0 0 24 24" {...s}><path d="M5 11l1.5-4.5h11L19 11"/><rect x="2" y="11" width="20" height="7" rx="1"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>;
 }
+
 
 

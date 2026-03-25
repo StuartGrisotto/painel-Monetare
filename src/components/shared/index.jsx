@@ -1,5 +1,5 @@
-// ── Avatar ─────────────────────────────────────────────
-export function Avatar({ initials, color = "#3b82f6", size = 34 }) {
+﻿// â”€â”€ Avatar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export function Avatar({ initials, color = "#003a5d", size = 34 }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%",
@@ -11,7 +11,7 @@ export function Avatar({ initials, color = "#3b82f6", size = 34 }) {
   );
 }
 
-// ── Badge ──────────────────────────────────────────────
+// â”€â”€ Badge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const badgeColors = {
   Active:    { bg: "#dcfce7", color: "#16a34a" },
   Approved:  { bg: "#dcfce7", color: "#16a34a" },
@@ -19,8 +19,8 @@ const badgeColors = {
   Pending:   { bg: "#fef9c3", color: "#ca8a04" },
   Rejected:  { bg: "#fee2e2", color: "#dc2626" },
   Refunded:  { bg: "#fee2e2", color: "#dc2626" },
-  Sold:      { bg: "#eff6ff", color: "#3b82f6" },
-  Sale:      { bg: "#eff6ff", color: "#3b82f6" },
+  Sold:      { bg: "#eff6ff", color: "#003a5d" },
+  Sale:      { bg: "#eff6ff", color: "#003a5d" },
   Rent:      { bg: "#f5f3ff", color: "#6366f1" },
   Listed:    { bg: "#f5f3ff", color: "#6366f1" },
   Rented:    { bg: "#dcfce7", color: "#16a34a" },
@@ -37,7 +37,7 @@ export function Badge({ label }) {
   );
 }
 
-// ── Card ───────────────────────────────────────────────
+// â”€â”€ Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function Card({ children, style = {}, padding = "20px 24px" }) {
   return (
     <div style={{
@@ -52,7 +52,7 @@ export function Card({ children, style = {}, padding = "20px 24px" }) {
   );
 }
 
-// ── Section Header ─────────────────────────────────────
+// â”€â”€ Section Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function SectionHeader({ title, action }) {
   return (
     <div style={{
@@ -65,7 +65,7 @@ export function SectionHeader({ title, action }) {
   );
 }
 
-// ── Select ─────────────────────────────────────────────
+// â”€â”€ Select â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function Select({ options, value, onChange }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)} style={{
@@ -78,8 +78,8 @@ export function Select({ options, value, onChange }) {
   );
 }
 
-// ── Empty State ────────────────────────────────────────
-export function EmptyState({ icon = "📭", title, subtitle }) {
+// â”€â”€ Empty State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export function EmptyState({ icon = "ðŸ“­", title, subtitle }) {
   return (
     <div style={{
       display: "flex", flexDirection: "column",
@@ -93,7 +93,7 @@ export function EmptyState({ icon = "📭", title, subtitle }) {
   );
 }
 
-// ── Page Wrapper ───────────────────────────────────────
+// â”€â”€ Page Wrapper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function PageWrapper({ children }) {
   return (
     <div style={{
@@ -111,7 +111,7 @@ export function PageWrapper({ children }) {
   );
 }
 
-// ── Sparkline SVG ──────────────────────────────────────
+// â”€â”€ Sparkline SVG â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function Sparkline({ up = true }) {
   const path = up
     ? "M0,20 C10,18 20,10 30,8 S50,4 60,2"
@@ -122,3 +122,4 @@ export function Sparkline({ up = true }) {
     </svg>
   );
 }
+

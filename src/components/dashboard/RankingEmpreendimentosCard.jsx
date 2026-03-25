@@ -1,4 +1,4 @@
-import { Card, SectionHeader } from "../shared";
+﻿import { Card, SectionHeader } from "../shared";
 import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Line, LabelList } from "recharts";
 
 const moneyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -109,17 +109,17 @@ export default function RankingEmpreendimentosCard({
                     <div style={{ fontSize: 11, color: "#111827", marginBottom: 6, fontWeight: 600 }}>
                       {row.full || row.name || "-"}
                     </div>
-                    <div style={{ fontSize: 13, color: "#2C96FF", marginBottom: 4 }}>
+                    <div style={{ fontSize: 13, color: "#003a5d", marginBottom: 4 }}>
                       Valor : {moneyFormatter.format(Number(row.value) || 0)}
                     </div>
-                    <div style={{ fontSize: 12, color: "#003A5D", fontWeight: 600 }}>
+                    <div style={{ fontSize: 12, color: "#003a5d", fontWeight: 600 }}>
                       Qtd : {Number(row.count || 0).toLocaleString("pt-BR")} propostas
                     </div>
                   </div>
                 );
               }}
             />
-            <Bar dataKey="value" fill="#2C96FF" barSize={84} isAnimationActive={false} radius={[8, 8, 0, 0]}>
+            <Bar dataKey="value" fill="#003a5d" barSize={84} isAnimationActive={false} radius={[8, 8, 0, 0]}>
               <LabelList dataKey="name" content={RankingEmpreendimentoVerticalLabel} />
             </Bar>
             {showProposalCountLine ? (
@@ -127,7 +127,7 @@ export default function RankingEmpreendimentosCard({
                 yAxisId="countAxis"
                 type="linear"
                 dataKey="count"
-                stroke="#003A5D"
+                stroke="#003a5d"
                 strokeWidth={1.3}
                 dot={false}
                 activeDot={{ r: 4 }}
@@ -140,3 +140,4 @@ export default function RankingEmpreendimentosCard({
     </Card>
   );
 }
+

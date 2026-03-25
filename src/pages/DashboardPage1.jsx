@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line,
@@ -26,7 +26,7 @@ import GoogleGoiasMapCard from "../components/dashboard/GoogleGoiasMapCard";
 const PIPE_STAGE_CONFIG = [
   { stageId: "C26:NEW", label: "Lead" },
   { stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
-  { stageId: "C26:UC_CZO1G1", label: "Simulação Enviada" },
+  { stageId: "C26:UC_CZO1G1", label: "Simulacao Enviada" },
   { stageId: "C26:PREPARATION", label: "Retornar" },
   { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
   { stageId: "C26:UC_300GZF", label: "Standby" },
@@ -35,7 +35,8 @@ const PIPE_STAGE_CONFIG = [
   {stageId: "UC_JJV3IE", label: "Repescagem"},
   {stageId: "UC_EVVWPI", label: "Finalizados"},
   {stageId: "UC_5NN4RE", label: "CheckList"},
-  {stageId: "FINAL_INVOICE", label: "Emissão de Contrato"},
+  {stageId: "FINAL_INVOICE", label: "Emissao de Contrato"},
+  {stageId: "C26:UC_309BB3", label: "Aguardando Habite-se"},
 ];
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
@@ -91,12 +92,12 @@ function loadGoogleMapsJsApi(apiKey, libraries = ["marker"]) {
 
   const ensureImportedLibraries = async () => {
     const mapsNs = w.google?.maps;
-    if (!mapsNs) throw new Error("google.maps não disponível após carregar script.");
+    if (!mapsNs) throw new Error("google.maps nao disponivel apos carregar script.");
     if (typeof mapsNs.importLibrary === "function") {
       for (const lib of requestedLibs) await mapsNs.importLibrary(lib);
     }
     if (typeof mapsNs.Map !== "function") {
-      throw new Error("google.maps.Map indisponível após inicialização da API.");
+      throw new Error("google.maps.Map indisponivel apos inicializacao da API.");
     }
   };
 
@@ -119,7 +120,7 @@ function loadGoogleMapsJsApi(apiKey, libraries = ["marker"]) {
     w.gm_authFailure = () => {
       reject(
         new Error(
-          "Falha de autenticação do Google Maps (API key inválida/restrita ou billing/serviços não habilitados)."
+          "Falha de autenticacao do Google Maps (API key invalida/restrita ou billing/servicos nao habilitados)."
         )
       );
     };
@@ -142,7 +143,7 @@ function loadGoogleMapsJsApi(apiKey, libraries = ["marker"]) {
     };
     const libs = libraries.length ? `&libraries=${encodeURIComponent(libraries.join(","))}` : "";
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly${libs}&loading=async&callback=${encodeURIComponent(callbackName)}`;
-    s.onerror = () => reject(new Error("Não foi possível carregar o Google Maps JS API"));
+    s.onerror = () => reject(new Error("Nao foi possivel carregar o Google Maps JS API"));
     document.head.appendChild(s);
   });
 
@@ -654,17 +655,17 @@ function GoogleGoiasMap({ apiKey, mapId = GOOGLE_MAPS_MAP_ID, markers = [] }) {
           background: m.color || "#10B981",
           borderColor: "#FFFFFF",
           glyphColor: "#FFFFFF",
-          glyph: (m.label || "•").slice(0, 1).toUpperCase(),
+          glyph: (m.label || "*").slice(0, 1).toUpperCase(),
         });
         markerObj = new AdvancedMarker({ map, position: pos, title: m.label, content: pin.element });
         markerObj.addListener?.("gmp-click", () => {
-          info?.setContent?.(buildInfoWindowHtml(String(m.label || "Sem título"), lat, lng));
+          info?.setContent?.(buildInfoWindowHtml(String(m.label || "Sem titulo"), lat, lng));
           info?.open?.({ map, anchor: markerObj });
         });
       } else {
         markerObj = new g.maps.Marker({ map, position: pos, title: m.label, icon: createSvgIcon(m.color) });
         markerObj.addListener?.("click", () => {
-          info?.setContent?.(buildInfoWindowHtml(String(m.label || "Sem título"), lat, lng));
+          info?.setContent?.(buildInfoWindowHtml(String(m.label || "Sem titulo"), lat, lng));
           info?.open?.({ map, anchor: markerObj });
         });
       }
@@ -713,7 +714,7 @@ function GoogleGoiasMap({ apiKey, mapId = GOOGLE_MAPS_MAP_ID, markers = [] }) {
               background: viewMode === "satellite3d" ? "rgba(0,58,93,0.12)" : "#f1f5f9",
             }}
           >
-            Satélite + 3D
+            Satelite + 3D
           </button>
         </div>
         {!mapReady && (
@@ -787,7 +788,7 @@ function KPICard({
           background: up ? "var(--green-light)" : "var(--red-light)",
           borderRadius: 20, padding: "2px 8px",
         }}>
-          {up ? "▲" : "▼"} {delta}
+          {up ? "+" : "-"} {delta}
         </span>
       </div>
 
@@ -884,7 +885,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
   };
 
   const r = 54;
-  const circ = Math.PI * r; // semicÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­rculo
+  const circ = Math.PI * r; // semicirculo
   const fill = (percent / 100) * circ;
 
   return (
@@ -907,11 +908,11 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
 {/* Progresso */}
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
-  fill="none" stroke="#3b82f6" strokeWidth="18" strokeLinecap="round"
+  fill="none" stroke="#003a5d" strokeWidth="18" strokeLinecap="round"
   strokeDasharray={`${(percent / 100) * 172} 172`}
 />
           {/* Texto % */}
-          <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#3b82f6">
+          <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#003a5d">
             {percent}%
           </text>
         </svg>
@@ -1004,7 +1005,7 @@ function FunnelChart({ data }) {
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
               }}>
-                  {item.qty} · {fmt(item.total)}
+                  {item.qty} - {fmt(item.total)}
               </span>
             </div>
           );
@@ -1021,7 +1022,7 @@ function DonutBancos({ data }) {
 
   return (
     <Card>
-      <SectionHeader title="Distribuição por Banco" />
+      <SectionHeader title="Distribuicao por Banco" />
       <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
 
         {/* Donut */}
@@ -1113,7 +1114,7 @@ function BarraPipe({ data }) {
           />
         <Tooltip
   formatter={(v, _, props) => [
-    `${props.payload.qty} negócios · ${fmt(props.payload.total)}`,
+    `${props.payload.qty} negocios - ${fmt(props.payload.total)}`,
     props.payload.label,
   ]}
   contentStyle={{
@@ -1157,7 +1158,7 @@ function DescartePorMotivo({ data }) {
           background: "var(--red-light)", color: "var(--red-text)",
           borderRadius: 8, padding: "4px 10px", fontSize: 12, fontWeight: 600,
         }}>
-          ?? Total: {total}
+          Total: {total}
         </div>
       </div>
 
@@ -1169,7 +1170,7 @@ function DescartePorMotivo({ data }) {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
                 <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{item.motivo}</span>
                 <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                  {item.qty} · {fmt(item.total)}
+                  {item.qty} - {fmt(item.total)}
                 </span>
               </div>
               <div style={{ height: 8, background: "var(--border-light)", borderRadius: 99 }}>
@@ -1180,7 +1181,7 @@ function DescartePorMotivo({ data }) {
                     ? "linear-gradient(90deg, #ef4444, #f87171)"
                     : i === 1
                     ? "linear-gradient(90deg, #f97316, #fb923c)"
-                    : "linear-gradient(90deg, #3b82f6, #60a5fa)",
+                    : "linear-gradient(90deg, #003a5d, #60a5fa)",
                   transition: "width 0.6s ease",
                 }} />
               </div>
@@ -1217,13 +1218,13 @@ function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
             opacity: canExpand ? 1 : 0.6,
           }}
         >
-          {expanded ? "Ver menos ?" : "Ver mais ?"}
+          {expanded ? "Ver menos" : "Ver mais"}
         </button>
       } />
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
        <thead>
   <tr style={{ borderBottom: "1px solid var(--border-light)" }}>
-    {["Cliente", "Valor", "Status", "Banco", "Último Comentário"].map(h => (
+    {["Cliente", "Valor", "Status", "Banco", "Ultimo Comentario"].map(h => (
       <th key={h} style={{ textAlign: "left", padding: "8px 12px", fontSize: 11, color: "var(--text-muted)", fontWeight: 600 }}>{h}</th>
     ))}
   </tr>
@@ -1371,16 +1372,16 @@ export default function DashboardPage() {
   const aprovado = useKpiAprovado(negociosFiltrados);
   const emitido = useKpiEmitido(negociosFiltrados);
 
-  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o volume por banco
+  // visao volume por banco
   const bancos = useGraficoBancos(negociosFiltrados);
 
-  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o pipe
+  // visao pipe
   const pipe = useGraficoPipe(negociosFiltrados);
 
-  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o funil
+  // visao funil
   const pipeOperacional = useGraficoPipeOperacional(negociosFiltrados);
 
-  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o descarte
+  // visao descarte
   const descarte = useGraficoDescarte(negociosFiltrados)
 
   //tabela clientes
@@ -1572,7 +1573,7 @@ export default function DashboardPage() {
    
 
 
- {/* Descarte + FinalizaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes */}
+ {/* Descarte + Finalizacoes */}
     <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
  {/* PIPE Operacional */}
         <div style={{ flex: 1, minWidth: 320 }}>
@@ -1609,6 +1610,8 @@ export default function DashboardPage() {
     </PageWrapper>
   );
 }
+
+
 
 
 

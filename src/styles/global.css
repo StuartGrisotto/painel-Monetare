@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
 
 :root {
   --bg: #f1f5f9;
@@ -11,7 +11,7 @@
   --text-secondary: #475569;
   --text-muted: #94a3b8;
 
-  --blue: #3b82f6;
+  --blue: #003a5d;
   --blue-light: #eff6ff;
   --blue-dark: #1e3a8a;
   --indigo: #6366f1;
@@ -80,3 +80,4 @@ a {
   transform: translateY(0);
   transition: opacity 200ms ease, transform 200ms ease;
 }
+
