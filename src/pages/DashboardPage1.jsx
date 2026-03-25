@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line,
   PieChart, Pie,LabelList ,
@@ -271,6 +272,81 @@ function parseOpportunityValue(rawValue) {
 
   const fallback = parseFloat(String(rawValue).replace(/[^\d.-]/g, ""));
   return Number.isFinite(fallback) ? fallback : 0;
+}
+
+function normalizeFilterKey(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function getAnalistaLabel(deal) {
+  const candidates = [
+    deal?.analista,
+    deal?.Analista,
+    deal?.analyst,
+    deal?.analistaNome,
+    deal?.nomE_ANALISTA,
+    deal?.nomeAnalista,
+    deal?.uF_CRM_ANALISTA,
+    deal?.UF_CRM_ANALISTA,
+  ];
+
+  for (const candidate of candidates) {
+    if (candidate == null) continue;
+
+    if (typeof candidate === "string") {
+      const value = candidate.trim();
+      if (value) return value;
+      continue;
+    }
+
+    if (typeof candidate === "object") {
+      const objectValue =
+        candidate.name ??
+        candidate.NAME ??
+        candidate.label ??
+        candidate.LABEL ??
+        Object.values(candidate).find((v) => v != null && String(v).trim());
+
+      if (objectValue != null) {
+        const value = String(objectValue).trim();
+        if (value) return value;
+      }
+      continue;
+    }
+
+    const value = String(candidate).trim();
+    if (value) return value;
+  }
+
+  return "";
+}
+
+function parseDateFromDeal(value) {
+  if (!value) return null;
+  const parsed = new Date(String(value).trim());
+  if (Number.isNaN(parsed.getTime())) return null;
+  parsed.setHours(0, 0, 0, 0);
+  return parsed;
+}
+
+function parseDateInput(value) {
+  const text = String(value || "").trim();
+  if (!text) return null;
+  const parsed = new Date(`${text}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  parsed.setHours(0, 0, 0, 0);
+  return parsed;
+}
+
+function formatDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function RankingEmpreendimentoVerticalLabel(props) {
@@ -711,7 +787,7 @@ function KPICard({
           background: up ? "var(--green-light)" : "var(--red-light)",
           borderRadius: 20, padding: "2px 8px",
         }}>
-          {up ? "?" : "?"} {delta}
+          {up ? "▲" : "▼"} {delta}
         </span>
       </div>
 
@@ -808,14 +884,14 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
   };
 
   const r = 54;
-  const circ = Math.PI * r; // semicírculo
+  const circ = Math.PI * r; // semicÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­rculo
   const fill = (percent / 100) * circ;
 
   return (
     <Card style={{}}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>??</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{"\u{1F3E0}"}</span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
         </div>
 
@@ -897,7 +973,7 @@ function FunnelChart({ data }) {
 
   return (
     <Card>
-      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>PIPE Operacional</div>
+      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Funil</div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
         {data.map((item, i) => {
           const topW     = 100 - (i / total) * 68;
@@ -928,7 +1004,7 @@ function FunnelChart({ data }) {
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
               }}>
-                {item.fase} - {fmt(item.total)} | {item.qty}
+                  {item.qty} · {fmt(item.total)}
               </span>
             </div>
           );
@@ -1021,7 +1097,7 @@ function BarraPipe({ data }) {
 
   return (
     <Card style={{ flex: 2 }}>
-      <SectionHeader title="PIPE por Estágio" />
+      <SectionHeader title="LEAD" />
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={visibleData} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
           <XAxis
@@ -1188,32 +1264,130 @@ function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
 export default function DashboardPage() {
   const [chartPeriod, setChartPeriod] = useState("Monthly");
   const [clientesExpanded, setClientesExpanded] = useState(false);
+  const [selectedAnalista, setSelectedAnalista] = useState("all");
+  const [periodStartDate, setPeriodStartDate] = useState("");
+  const [periodEndDate, setPeriodEndDate] = useState("");
+  const [selectedEmpreendimentoId, setSelectedEmpreendimentoId] = useState("all");
+  const navigate = useNavigate();
   
  
   const { negocios, loading,error } = useNegociosGeral();
+
+  const analistasOptions = useMemo(() => {
+    const map = new Map();
+
+    for (const deal of negocios || []) {
+      const label = getAnalistaLabel(deal);
+      if (!label) continue;
+      const value = normalizeFilterKey(label);
+      const current = map.get(value);
+      if (current) {
+        current.count += 1;
+      } else {
+        map.set(value, { value, label, count: 1 });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  }, [negocios]);
+
+  const empreendimentoOptions = useMemo(() => {
+    return Object.entries(EMPREENDIMENTO_LABEL_BY_ID)
+      .map(([id, label]) => ({ id: String(id), label: String(label) }))
+      .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  }, []);
+
+  const handleEmpreendimentoChange = (nextId) => {
+    setSelectedEmpreendimentoId(nextId);
+    if (!nextId || nextId === "all") return;
+    navigate(`/dashboard-2?empreendimentoId=${encodeURIComponent(nextId)}`);
+  };
+
+  useEffect(() => {
+    if (selectedAnalista === "all") return;
+    const stillExists = analistasOptions.some((option) => option.value === selectedAnalista);
+    if (!stillExists) setSelectedAnalista("all");
+  }, [analistasOptions, selectedAnalista]);
+
+  const negociosFiltradosPorAnalista = useMemo(() => {
+    if (selectedAnalista === "all") return negocios;
+    return (negocios || []).filter((deal) => normalizeFilterKey(getAnalistaLabel(deal)) === selectedAnalista);
+  }, [negocios, selectedAnalista]);
+
+  const createDateBounds = useMemo(() => {
+    let minDate = null;
+    let maxDate = null;
+
+    for (const deal of negociosFiltradosPorAnalista || []) {
+      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
+      if (!createdAt) continue;
+      if (!minDate || createdAt < minDate) minDate = createdAt;
+      if (!maxDate || createdAt > maxDate) maxDate = createdAt;
+    }
+
+    if (!minDate || !maxDate) return null;
+    return {
+      min: formatDateInputValue(minDate),
+      max: formatDateInputValue(maxDate),
+    };
+  }, [negociosFiltradosPorAnalista]);
+
+  useEffect(() => {
+    if (!createDateBounds) {
+      setPeriodStartDate("");
+      setPeriodEndDate("");
+      return;
+    }
+
+    setPeriodStartDate((prev) => prev || createDateBounds.min);
+    setPeriodEndDate((prev) => prev || createDateBounds.max);
+  }, [createDateBounds]);
+
+  const negociosFiltrados = useMemo(() => {
+    const start = parseDateInput(periodStartDate);
+    const end = parseDateInput(periodEndDate);
+
+    if (!start && !end) return negociosFiltradosPorAnalista;
+
+    let min = start;
+    let max = end;
+    if (min && max && min > max) {
+      min = end;
+      max = start;
+    }
+
+    return (negociosFiltradosPorAnalista || []).filter((deal) => {
+      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
+      if (!createdAt) return false;
+      if (min && createdAt < min) return false;
+      if (max && createdAt > max) return false;
+      return true;
+    });
+  }, [negociosFiltradosPorAnalista, periodStartDate, periodEndDate]);
+
   //cards
-  const abertura = useKpiAbertura(negocios);
-  const emAndamento = useKpiEmAndamento(negocios);
-  const aprovado = useKpiAprovado(negocios);
-  const emitido = useKpiEmitido(negocios);
+  const abertura = useKpiAbertura(negociosFiltrados);
+  const emAndamento = useKpiEmAndamento(negociosFiltrados);
+  const aprovado = useKpiAprovado(negociosFiltrados);
+  const emitido = useKpiEmitido(negociosFiltrados);
 
-  //visão volume por banco
-  const bancos = useGraficoBancos(negocios);
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o volume por banco
+  const bancos = useGraficoBancos(negociosFiltrados);
 
-  //visão pipe
-  const pipe = useGraficoPipe(negocios);
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o pipe
+  const pipe = useGraficoPipe(negociosFiltrados);
 
-  //visão funil
-  const pipeOperacional = useGraficoPipeOperacional(negocios);
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o funil
+  const pipeOperacional = useGraficoPipeOperacional(negociosFiltrados);
 
-  //visão descarte
-  const descarte = useGraficoDescarte(negocios)
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o descarte
+  const descarte = useGraficoDescarte(negociosFiltrados)
 
   //tabela clientes
   const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
-  const clientes = useTabelaClientes(negocios, clientesLimit);
-  const canExpandClientes = (negocios?.length || 0) > 8;
-  const rankingEmpreendimentosDataset = useRankingEmpreendimentosDataset(negocios);
+  const clientes = useTabelaClientes(negociosFiltrados, clientesLimit);
+  const canExpandClientes = (negociosFiltrados?.length || 0) > 8;
+  const rankingEmpreendimentosDataset = useRankingEmpreendimentosDataset(negociosFiltrados);
 
   return (
     <PageWrapper>
@@ -1223,7 +1397,110 @@ export default function DashboardPage() {
             Falha ao carregar dashboard: {error.message || "erro desconhecido"}
           </div>
         </Card>
-      )}
+      )}      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <input
+          type="date"
+          value={periodStartDate}
+          min={createDateBounds?.min || undefined}
+          max={createDateBounds?.max || undefined}
+          onChange={(e) => setPeriodStartDate(e.target.value)}
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            fontSize: 14,
+            color: "#1f2937",
+            outline: "none",
+          }}
+        />
+        <input
+          type="date"
+          value={periodEndDate}
+          min={createDateBounds?.min || undefined}
+          max={createDateBounds?.max || undefined}
+          onChange={(e) => setPeriodEndDate(e.target.value)}
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            fontSize: 14,
+            color: "#1f2937",
+            outline: "none",
+          }}
+        />
+        <div
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <select
+            value={selectedAnalista}
+            onChange={(e) => setSelectedAnalista(e.target.value)}
+            style={{
+              width: "100%",
+              border: "none",
+              background: "transparent",
+              outline: "none",
+              fontSize: 14,
+              color: "#1f2937",
+              cursor: "pointer",
+            }}
+          >
+            <option value="all">Analista - Todos ({analistasOptions.length})</option>
+            {analistasOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                Analista - {option.label} ({option.count})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div
+          style={{
+            minWidth: 260,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <select
+            value={selectedEmpreendimentoId}
+            onChange={(e) => handleEmpreendimentoChange(e.target.value)}
+            style={{
+              width: "100%",
+              border: "none",
+              background: "transparent",
+              outline: "none",
+              fontSize: 14,
+              color: "#1f2937",
+              cursor: "pointer",
+            }}
+          >
+            <option value="all">Empreendimento - Todos</option>
+            {empreendimentoOptions.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.id} - {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       {/* Promo + KPI row */}
       <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
       <RankingEmpreendimentosCard dataset={rankingEmpreendimentosDataset} showProposalCountLine />
@@ -1231,7 +1508,7 @@ export default function DashboardPage() {
               
      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, flex: 1 }}>
   <KPICard
-    icon="R$"
+    icon={"\u{1F4B0}"}
     label="Abertura"
     value={loading ? "..." : abertura.formatted}
     qty={loading ? "-" : abertura.qty}
@@ -1251,7 +1528,7 @@ export default function DashboardPage() {
     dateField="datE_MODIFY"
   />
   <KPICard
-    icon="AP"
+    icon={"\u{1F3E2}"}
     label="Aprovado"
     value={loading ? "..." : aprovado.formatted}
     qty={loading ? "-" : aprovado.qty}
@@ -1263,7 +1540,7 @@ export default function DashboardPage() {
     dateField={["uF_CRM_1741716991", "UF_CRM_1741716991"]}
   />
   <KPICard
-    icon="EM"
+    icon={"\u2705"}
     label="Emitido"
     value={loading ? "..." : emitido.formatted}
     qty={loading ? "-" : emitido.qty}
@@ -1295,7 +1572,7 @@ export default function DashboardPage() {
    
 
 
- {/* Descarte + Finalizações */}
+ {/* Descarte + FinalizaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes */}
     <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
  {/* PIPE Operacional */}
         <div style={{ flex: 1, minWidth: 320 }}>
@@ -1332,6 +1609,9 @@ export default function DashboardPage() {
     </PageWrapper>
   );
 }
+
+
+
 
 
 

@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie,LabelList ,
@@ -36,7 +37,7 @@ import { useUsuario } from "../hooks/useUsuario";
 const PIPE_STAGE_CONFIG = [
   { stageId: "C26:NEW", label: "Lead" },
   { stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
-  { stageId: "C26:UC_CZO1G1", label: "Simulação Enviada" },
+  { stageId: "C26:UC_CZO1G1", label: "SimulaÃ§Ã£o Enviada" },
   { stageId: "C26:PREPARATION", label: "Retornar" },
   { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
   { stageId: "C26:UC_300GZF", label: "Standby" },
@@ -45,7 +46,7 @@ const PIPE_STAGE_CONFIG = [
   {stageId: "UC_JJV3IE", label: "Repescagem"},
   {stageId: "UC_EVVWPI", label: "Finalizados"},
   {stageId: "UC_5NN4RE", label: "CheckList"},
-  {stageId: "FINAL_INVOICE", label: "Emissão de Contrato"},
+  {stageId: "FINAL_INVOICE", label: "EmissÃ£o de Contrato"},
 ];
 
 const BUILDING_BG_BY_BITRIX_ID = {
@@ -143,7 +144,7 @@ function KPICard({
           background: up ? "var(--green-light)" : "var(--red-light)",
           borderRadius: 20, padding: "2px 8px",
         }}>
-          {up ? "▲" : "▼"} {delta}
+          {up ? "â–²" : "â–¼"} {delta}
         </span>
       </div>
 
@@ -240,14 +241,14 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
   };
 
   const r = 54;
-  const circ = Math.PI * r; // semicírculo
+  const circ = Math.PI * r; // semicÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­rculo
   const fill = (percent / 100) * circ;
 
   return (
     <Card style={{}}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>🏠</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{"\u{1F3E0}"}</span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
         </div>
 
@@ -360,7 +361,7 @@ function FunnelChart({ data }) {
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
               }}>
-                {item.fase} - {fmt(item.total)} | {item.qty}
+                  {item.qty} · {fmt(item.total)}
               </span>
             </div>
           );
@@ -377,7 +378,7 @@ function DonutBancos({ data }) {
 
   return (
     <Card>
-      <SectionHeader title="Distribuição por Banco" />
+      <SectionHeader title="DistribuiÃ§Ã£o por Banco" />
       <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
 
         {/* Donut */}
@@ -453,7 +454,7 @@ function BarraPipe({ data }) {
 
   return (
     <Card style={{ flex: 2 }}>
-      <SectionHeader title="PIPE por Estágio" />
+      <SectionHeader title="PIPE por EstÃ¡gio" />
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={visibleData} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
           <XAxis
@@ -469,7 +470,7 @@ function BarraPipe({ data }) {
           />
         <Tooltip
   formatter={(v, _, props) => [
-    `${props.payload.qty} negócios · ${fmt(props.payload.total)}`,
+    `${props.payload.qty} negÃ³cios Â· ${fmt(props.payload.total)}`,
     props.payload.label,
   ]}
   contentStyle={{
@@ -513,7 +514,7 @@ function DescartePorMotivo({ data }) {
           background: "var(--red-light)", color: "var(--red-text)",
           borderRadius: 8, padding: "4px 10px", fontSize: 12, fontWeight: 600,
         }}>
-          🗑 Total: {total}
+          {"\u{1F4D1}"} Total: {total}
         </div>
       </div>
 
@@ -525,7 +526,7 @@ function DescartePorMotivo({ data }) {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
                 <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{item.motivo}</span>
                 <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                  {item.qty} · {fmt(item.total)}
+                  {item.qty} Â· {fmt(item.total)}
                 </span>
               </div>
               <div style={{ height: 8, background: "var(--border-light)", borderRadius: 99 }}>
@@ -573,13 +574,13 @@ function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
             opacity: canExpand ? 1 : 0.6,
           }}
         >
-          {expanded ? "Ver menos ↑" : "Ver mais ↓"}
+          {expanded ? "Ver menos â†‘" : "Ver mais â†“"}
         </button>
       } />
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
        <thead>
   <tr style={{ borderBottom: "1px solid var(--border-light)" }}>
-    {["Cliente", "Valor", "Status", "Banco", "Último Comentário"].map(h => (
+    {["Cliente", "Valor", "Status", "Banco", "Ãšltimo ComentÃ¡rio"].map(h => (
       <th key={h} style={{ textAlign: "left", padding: "8px 12px", fontSize: 11, color: "var(--text-muted)", fontWeight: 600 }}>{h}</th>
     ))}
   </tr>
@@ -622,33 +623,36 @@ export default function DashboardPage() {
   const [clientesExpanded, setClientesExpanded] = useState(false);
   
  
+  const [searchParams] = useSearchParams();
   const { usuario, loading: loadingUser } = useUsuario();
   const userBitrixId = usuario?.idBitrix ?? usuario?.ID_Bitrix ?? null;
-  const bitrixIdKey = userBitrixId != null ? String(userBitrixId).trim() : "";
+  const requestedBitrixId = String(searchParams.get("empreendimentoId") || "").trim();
+  const effectiveBitrixId = requestedBitrixId || (userBitrixId != null ? String(userBitrixId).trim() : "");
+  const bitrixIdKey = effectiveBitrixId;
   const buildingBgImage = BUILDING_BG_BY_BITRIX_ID[bitrixIdKey];
-  const { empreendimento } = useEmpreendimento(userBitrixId);
-  const { negocios, loading,error } = useNegocios(userBitrixId);
+  const { empreendimento } = useEmpreendimento(effectiveBitrixId);
+  const { negocios, loading,error } = useNegocios(effectiveBitrixId);
   useEffect(() => {
-    if (!loadingUser && userBitrixId != null && !buildingBgImage && typeof console !== "undefined") {
-      console.warn("[DashboardPage] ID_Bitrix sem imagem mapeada:", userBitrixId);
+    if (!loadingUser && effectiveBitrixId && !buildingBgImage && typeof console !== "undefined") {
+      console.warn("[DashboardPage] ID_Bitrix sem imagem mapeada:", effectiveBitrixId);
     }
-  }, [loadingUser, userBitrixId, buildingBgImage]);
+  }, [loadingUser, effectiveBitrixId, buildingBgImage]);
   //cards
   const abertura = useKpiAbertura(negocios);
   const emAndamento = useKpiEmAndamento(negocios);
   const aprovado = useKpiAprovado(negocios);
   const emitido = useKpiEmitido(negocios);
 
-  //visão volume por banco
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o volume por banco
   const bancos = useGraficoBancos(negocios);
 
-  //visão pipe
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o pipe
   const pipe = useGraficoPipe(negocios);
 
-  //visão funil
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o funil
   const pipeOperacional = useGraficoPipeOperacional(negocios);
 
-  //visão descarte
+  //visÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£o descarte
   const descarte = useGraficoDescarte(negocios)
 
   //tabela clientes
@@ -659,7 +663,7 @@ export default function DashboardPage() {
     return {
       name: empreendimento?.name || "",
       address: empreendimento?.address || "",
-      description: "SEM DESCRIÇÃO",
+      description: "SEM DESCRIÃ‡ÃƒO",
       area: empreendimento?.area || "",
       rooms: empreendimento?.rooms || "",
       suites: empreendimento?.suites || "",
@@ -742,7 +746,7 @@ export default function DashboardPage() {
               
      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, flex: 1 }}>
   <KPICard
-    icon="💰"
+    icon={"\u{1F4B0}"}
     label="Abertura"
     value={loading ? "..." : abertura.formatted}
     qty={loading ? "-" : abertura.qty}
@@ -762,7 +766,7 @@ export default function DashboardPage() {
     dateField="datE_MODIFY"
   />
   <KPICard
-    icon="🏢"
+    icon={"\u{1F3E2}"}
     label="Aprovado"
     value={loading ? "..." : aprovado.formatted}
     qty={loading ? "-" : aprovado.qty}
@@ -774,7 +778,7 @@ export default function DashboardPage() {
     dateField={["uF_CRM_1741716991", "UF_CRM_1741716991"]}
   />
   <KPICard
-    icon="✅"
+    icon={"\u2705"}
     label="Emitido"
     value={loading ? "..." : emitido.formatted}
     qty={loading ? "-" : emitido.qty}
@@ -806,7 +810,7 @@ export default function DashboardPage() {
    
 
 
- {/* Descarte + Finalizações */}
+ {/* Descarte + FinalizaÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµes */}
     <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
  {/* PIPE Operacional */}
         <div style={{ flex: 1, minWidth: 320 }}>
@@ -852,5 +856,6 @@ function SuiteIcon() {
 function CarIcon() {
   return <svg viewBox="0 0 24 24" {...s}><path d="M5 11l1.5-4.5h11L19 11"/><rect x="2" y="11" width="20" height="7" rx="1"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>;
 }
+
 
 
