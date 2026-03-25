@@ -5,7 +5,8 @@ import { useEmpreendimento } from "../../hooks/useEmpreendimento";
 import { useUsuario } from "../../hooks/useUsuario";
 
 const PAGE_TITLES = {
-  "/":             "Painel",
+  "/dashboard-1":  "Dashboard 1",
+  "/dashboard-2":  "Dashboard 2",
   "/insight":      "Insight",
   "/listing":      "My Listing",
   "/pricing":      "Pricing Plan",
@@ -30,10 +31,10 @@ export default function Topbar() {
   const empreendimentoName = empreendimento?.name?.trim() || "";
 
   const title = useMemo(() => {
-    if (location.pathname === "/") {
-      return empreendimentoName ? `Painel - ${empreendimentoName}` : "Painel";
+    if (location.pathname === "/dashboard-1") {
+      return "Dashboard 1";
     }
-    return PAGE_TITLES[location.pathname] || "Realdash";
+    return PAGE_TITLES[location.pathname] || "Monetare";
   }, [location.pathname, empreendimentoName]);
 
   const leftOffset = collapsed ? "64px" : "228px";

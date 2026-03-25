@@ -554,12 +554,26 @@ function DescartePorMotivo({ data }) {
   );
 }
 
-function TabelaClientes({ data }) {
+function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
   return (
     <Card style={{ flex: 2 }}>
       <SectionHeader title="Clientes" action={
-        <button style={{ border: "1px solid var(--border)", borderRadius: 8, padding: "6px 14px", background: "white", fontSize: 12, color: "var(--text-secondary)", cursor: "pointer", fontWeight: 500 }}>
-          Ver todos →
+        <button
+          onClick={onToggleExpand}
+          disabled={!canExpand}
+          style={{
+            border: "1px solid var(--border)",
+            borderRadius: 8,
+            padding: "6px 14px",
+            background: "white",
+            fontSize: 12,
+            color: "var(--text-secondary)",
+            cursor: canExpand ? "pointer" : "not-allowed",
+            fontWeight: 500,
+            opacity: canExpand ? 1 : 0.6,
+          }}
+        >
+          {expanded ? "Ver menos ↑" : "Ver mais ↓"}
         </button>
       } />
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -605,6 +619,7 @@ function TabelaClientes({ data }) {
 
 export default function DashboardPage() {
   const [chartPeriod, setChartPeriod] = useState("Monthly");
+  const [clientesExpanded, setClientesExpanded] = useState(false);
   
  
   const { usuario, loading: loadingUser } = useUsuario();
@@ -637,7 +652,9 @@ export default function DashboardPage() {
   const descarte = useGraficoDescarte(negocios)
 
   //tabela clientes
-  const clientes = useTabelaClientes(negocios);
+  const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
+  const clientes = useTabelaClientes(negocios, clientesLimit);
+  const canExpandClientes = (negocios?.length || 0) > 8;
   const empreendimentoCard = useMemo(() => {
     return {
       name: empreendimento?.name || "",
@@ -809,7 +826,12 @@ export default function DashboardPage() {
 
         
         {/* Table */}
-      <TabelaClientes data={clientes} />
+      <TabelaClientes
+        data={clientes}
+        expanded={clientesExpanded}
+        canExpand={canExpandClientes}
+        onToggleExpand={() => setClientesExpanded((prev) => !prev)}
+      />
              
       </div>
      

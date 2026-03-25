@@ -2,10 +2,12 @@ import { useMemo } from "react";
 
 export function useTabelaClientes(negocios, limit = 8) {
   return useMemo(() => {
-    return [...negocios]
-      .sort((a, b) => (a.title ?? "").localeCompare(b.title ?? "", "pt-BR"))
-      .slice(0, limit)
-      .map(n => ({
+    const ordenados = [...negocios]
+      .sort((a, b) => (a.title ?? "").localeCompare(b.title ?? "", "pt-BR"));
+
+    const recorte = Number.isFinite(limit) ? ordenados.slice(0, limit) : ordenados;
+
+    return recorte.map(n => ({
         id:          n.id,
         title:       n.title,
         opportunity: parseFloat(n.opportunity) || 0,

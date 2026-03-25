@@ -463,46 +463,6 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid var(--border-light)" }}>
-            Notifications
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {[
-              { label: "Email notifications", value: true },
-              { label: "Push notifications", value: false },
-              { label: "SMS alerts", value: true },
-            ].map((f) => (
-              <div key={f.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <label style={{ fontSize: 13, color: "var(--text-secondary)" }}>{f.label}</label>
-                <div
-                  style={{
-                    width: 40,
-                    height: 22,
-                    borderRadius: 11,
-                    background: f.value ? "var(--blue)" : "var(--border)",
-                    position: "relative",
-                    cursor: "pointer",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: "50%",
-                      background: "white",
-                      position: "absolute",
-                      top: 2,
-                      left: f.value ? 20 : 2,
-                      transition: "left 0.15s",
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
         {canManageUsers && (
           <Card>
             <div

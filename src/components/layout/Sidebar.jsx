@@ -3,29 +3,15 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../../features/auth/AuthContext";
 import { getInitials, getUserProfile } from "../../features/auth/userProfile";
+import simboloAzul from "../../assets/Imagens/Simbolo-Azul.svg";
 
 const NAV_SECTIONS = [
   {
     label: "Menu",
     items: [
-      { path: "/", icon: "⊞", label: "Dashboards" },
-      { path: "/insight", icon: "◎", label: "Insight" },
-      { path: "/listing", icon: "⌂", label: "My Listing" },
-      { path: "/pricing", icon: "◇", label: "Pricing plan" },
-      { path: "/applications", icon: "📋", label: "Rent Application" },
-      { path: "/transactions", icon: "↕", label: "Transaction" },
-      { path: "/history", icon: "⟳", label: "History" },
-      { path: "/messages", icon: "✉", label: "Message", badge: 3 },
-      { path: "/app-pages", icon: "⊞", label: "App Pages" },
-      { path: "/agents", icon: "◉", label: "Agent" },
-    ],
-  },
-  {
-    label: "Help",
-    items: [
+      { path: "/dashboard-1", icon: "⊞", label: "Dashboard 1" },
+      { path: "/dashboard-2", icon: "⊞", label: "Dashboard 2" },
       { path: "/settings", icon: "⚙", label: "Setting" },
-      { path: "/support", icon: "?", label: "Support" },
-      { path: "/faq", icon: "☰", label: "FAQ" },
     ],
   },
 ];
@@ -93,7 +79,7 @@ export default function Sidebar() {
           <div style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
             <LogoIcon />
             <span style={{ fontWeight: 700, fontSize: 17, color: "var(--text-primary)", whiteSpace: "nowrap" }}>
-              Realdash
+              Monetare
             </span>
           </div>
         )}
@@ -296,23 +282,16 @@ export default function Sidebar() {
 
 function LogoIcon() {
   return (
-    <div
+    <img
+      src={simboloAzul}
+      alt="Monetare"
       style={{
         width: 28,
         height: 28,
-        background: "linear-gradient(135deg, #3b82f6, #6366f1)",
-        borderRadius: 7,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        color: "white",
-        fontWeight: 700,
-        fontSize: 14,
+        objectFit: "contain",
         flexShrink: 0,
       }}
-    >
-      R
-    </div>
+    />
   );
 }
 

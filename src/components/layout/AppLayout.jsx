@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { SidebarProvider, useSidebar } from "./SidebarContext";
 
 function Layout() {
   const { collapsed } = useSidebar();
+  const location = useLocation();
   const sideW = collapsed ? "64px" : "228px";
   const [uiScale, setUiScale] = useState(1.15);
+  const hideTopbar = location.pathname === "/settings";
 
   useEffect(() => {
     function handleResize() {
@@ -40,9 +42,9 @@ function Layout() {
         minHeight: "100vh",
         transition: "margin-left 0.22s cubic-bezier(.4,0,.2,1)",
       }}>
-        <Topbar />
+        {!hideTopbar && <Topbar />}
         <main style={{
-          marginTop: "var(--topbar-height)",
+          marginTop: hideTopbar ? 0 : "var(--topbar-height)",
           flex: 1,
           overflowY: "auto",
         }}>

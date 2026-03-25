@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
-import DashboardPage from "./pages/DashboardPage";
+import DashboardPage1 from "./pages/DashboardPage1";
+import DashboardPage2 from "./pages/DashboardPage2";
 import ListingPage from "./pages/ListingPage";
 import ApplicationsPage from "./pages/ApplicationsPage";
 import TransactionsPage from "./pages/TransactionsPage";
@@ -42,7 +43,9 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index             element={<DashboardPage />} />
+            <Route index             element={<Navigate to="/dashboard-1" replace />} />
+            <Route path="dashboard-1"   element={<DashboardPage1 />} />
+            <Route path="dashboard-2"   element={<DashboardPage2 />} />
             <Route path="insight"       element={<InsightPage />} />
             <Route path="listing"       element={<ListingPage />} />
             <Route path="pricing"       element={<PricingPage />} />
@@ -55,9 +58,9 @@ export default function App() {
             <Route path="settings"      element={<SettingsPage />} />
             <Route path="support"       element={<SupportPage />} />
             <Route path="faq"           element={<FAQPage />} />
-            <Route path="*"             element={<Navigate to="/" replace />} />
+            <Route path="*"             element={<Navigate to="/dashboard-1" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard-1" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
