@@ -44,15 +44,7 @@ export function useNegociosGeral() {
         });
 
         if (fulfilled.length) {
-          const uniqueById = new Map();
-          for (const item of fulfilled) {
-            const empId = String(item?.__empreendimentoIdBitrix || "sem-emp");
-            const dealId = item?.id != null ? String(item.id) : "";
-            const fallback = `${item?.title || "sem-titulo"}-${item?.datE_CREATE || ""}`;
-            const key = `${empId}::${dealId || fallback}`;
-            uniqueById.set(key, item);
-          }
-          setNegocios(Array.from(uniqueById.values()));
+          setNegocios(fulfilled);
           setError(null);
           return;
         }

@@ -1,6 +1,6 @@
 ﻿import { useMemo, useState } from "react";
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line,
+  BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line,
   PieChart, Pie,LabelList ,
 } from "recharts";
 import { Card, SectionHeader, Badge, Avatar, Sparkline, PageWrapper, Select } from "../components/shared";
@@ -201,8 +201,16 @@ function RankingEmpreendimentoVerticalLabel(props) {
   );
 }
 
-function RankingEmpreendimentosBars({ dataset, height = 300 }) {
-  if (!dataset.length) {
+function RankingEmpreendimentosBars({ dataset, height = 300, showProposalCountLine = true }) {
+  const chartData = Array.isArray(dataset)
+    ? dataset.map((item) => ({
+        ...item,
+        value: Number(item?.value) || 0,
+        count: Number(item?.count) || 0,
+      }))
+    : [];
+
+  if (!chartData.length) {
     return (
       <Card style={{ minWidth: 600 }} padding="20px 20px 14px">
         <SectionHeader title="Ranking por Empreendimento" />
@@ -218,7 +226,7 @@ function RankingEmpreendimentosBars({ dataset, height = 300 }) {
       <SectionHeader title="Ranking por Empreendimento" />
       <div style={{ height, marginTop: 2 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={dataset} margin={{ top: 24, right: 18, left: 8, bottom: 12 }} barCategoryGap="30%">
+          <ComposedChart data={chartData} margin={{ top: 24, right: 18, left: 8, bottom: 12 }} barCategoryGap="30%">
             <XAxis
               dataKey="name"
               tick={false}
@@ -232,43 +240,43 @@ function RankingEmpreendimentosBars({ dataset, height = 300 }) {
               axisLine={{ stroke: "rgba(2,6,23,0.45)" }}
               tickLine={{ stroke: "rgba(2,6,23,0.45)" }}
             />
-            <YAxis
-              yAxisId="countAxis"
-              orientation="right"
-              hide
-              allowDecimals={false}
-              domain={[0, (dataMax) => Math.max((Number(dataMax) || 0) + 1, 2)]}
-            />
+            {showProposalCountLine ? <YAxis yAxisId="countAxis" orientation="right" hide allowDecimals={false} /> : null}
             <Tooltip
-              formatter={(v, _n, payloadItem) => {
-                const dataKey = String(payloadItem?.dataKey || "");
-                if (dataKey === "count") return [`${Number(v || 0).toLocaleString("pt-BR")} propostas`, "Qtd"];
-                return [moneyFormatter.format(Number(v) || 0), "Valor"];
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const row = payload[0]?.payload || {};
+                return (
+                  <div style={{ background: "white", border: "1px solid #d1d5db", padding: "10px 12px", minWidth: 220 }}>
+                    <div style={{ fontSize: 11, color: "#111827", marginBottom: 6, fontWeight: 600 }}>
+                      {row.full || row.name || "-"}
+                    </div>
+                    <div style={{ fontSize: 13, color: "#2C96FF", marginBottom: 4 }}>
+                      Valor : {moneyFormatter.format(Number(row.value) || 0)}
+                    </div>
+                    <div style={{ fontSize: 12, color: "#003A5D", fontWeight: 600 }}>
+                      Qtd : {Number(row.count || 0).toLocaleString("pt-BR")} propostas
+                    </div>
+                  </div>
+                );
               }}
-              labelFormatter={(_label, payload) => payload?.[0]?.payload?.full || payload?.[0]?.payload?.name || "-"}
             />
             <Bar dataKey="value" fill="#2C96FF" barSize={84} isAnimationActive={false} radius={[8, 8, 0, 0]}>
               <LabelList dataKey="name" content={RankingEmpreendimentoVerticalLabel} />
             </Bar>
-            <Line
-              yAxisId="countAxis"
-              type="linear"
-              dataKey="count"
-              stroke="#003A5D"
-              strokeWidth={2.5}
-              dot={{ r: 2.5, fill: "#003A5D", stroke: "#ffffff", strokeWidth: 1 }}
-              activeDot={{ r: 4, fill: "#003A5D", stroke: "#ffffff", strokeWidth: 1.5 }}
-              connectNulls
-              isAnimationActive={false}
-            >
-              <LabelList
+            {showProposalCountLine ? (
+              <Line
+                yAxisId="countAxis"
+                type="linear"
                 dataKey="count"
-                position="top"
-                formatter={(v) => String(Number(v) || 0)}
-                style={{ fill: "#003A5D", fontSize: 11, fontWeight: 700 }}
+                stroke="#003A5D"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+                connectNulls
+                isAnimationActive={false}
               />
-            </Line>
-          </BarChart>
+            ) : null}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
     </Card>
