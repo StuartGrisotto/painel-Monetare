@@ -48,6 +48,7 @@ const PIPE_STAGE_CONFIG = [
   {stageId: "UC_5NN4RE", label: "CheckList"},
   {stageId: "FINAL_INVOICE", label: "Emissao de Contrato"},
   {stageId: "C26:UC_309BB3", label: "Aguardando Habite-se"},
+    {stageId: "UC_PZ1IF9", label: "Registro"},
 ];
 
 const BUILDING_BG_BY_BITRIX_ID = {
@@ -362,7 +363,7 @@ function FunnelChart({ data }) {
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
               }}>
-                  {item.qty} - {fmt(item.total)}
+                  {item.fase} - {fmt(item.total)} | {item.qty}
               </span>
             </div>
           );
