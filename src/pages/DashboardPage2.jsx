@@ -49,6 +49,7 @@ const PIPE_STAGE_CONFIG = [
   {stageId: "FINAL_INVOICE", label: "Emissao de Contrato"},
   {stageId: "C26:UC_309BB3", label: "Aguardando Habite-se"},
     {stageId: "UC_PZ1IF9", label: "Registro"},
+        {stageId: "C26:UC_KXORY1", label: "Outra Acessoria"},
 ];
 
 const BUILDING_BG_BY_BITRIX_ID = {
@@ -95,6 +96,69 @@ function getFieldValue(row, fieldKey) {
     return undefined;
   }
   return row?.[fieldKey];
+}
+
+const FUNNEL_STAGE_CONFIG = [
+  { key: "UC_6AAQ9Q", label: "Novas propostas" },
+  { key: "C26:UC_ZP9AI2", label: "Novas propostas" },
+  { key: "UC_5NN4RE", label: "Checklist" },
+  { key: "UC_JJV3IE", label: "Standby" },
+  { key: "NEW", label: "Análise de crédito" },
+  { key: "PREPARATION", label: "Análise de garantia" },
+  { key: "PREPAYMENT_INVOICE", label: "Montagem de dossiê" },
+  { key: "EXECUTING", label: "Análise jurídica" },
+  { key: "FINAL_INVOICE", label: "Emissão de contrato" },
+  { key: "UC_B7JG7I", label: "Assinatura" },
+  { key: "UC_PZ1IF9", label: "Registro" },
+  { key: "UC_9NOKGC", label: "Liberação de recurso" },
+];
+
+const FUNNEL_STAGE_LABEL_BY_ID = FUNNEL_STAGE_CONFIG.reduce((acc, item) => {
+  acc[item.key] = item.label;
+  return acc;
+}, {});
+
+function resolveFunnelStageLabel(stageId) {
+  const normalized = String(stageId || "").trim();
+  if (!normalized) return null;
+  return FUNNEL_STAGE_LABEL_BY_ID[normalized] || null;
+}
+
+function resolveBankLabel(value) {
+  const bank = String(value || "").trim();
+  return bank || "Outros";
+}
+
+function normalizeFilterKey(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function parseDateFromDeal(value) {
+  if (!value) return null;
+  const parsed = new Date(String(value).trim());
+  if (Number.isNaN(parsed.getTime())) return null;
+  parsed.setHours(0, 0, 0, 0);
+  return parsed;
+}
+
+function parseDateInput(value) {
+  const text = String(value || "").trim();
+  if (!text) return null;
+  const parsed = new Date(`${text}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  parsed.setHours(0, 0, 0, 0);
+  return parsed;
+}
+
+function formatDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function KPICard({
@@ -321,7 +385,8 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
   );
 }
 
-function FunnelChart({ data }) {
+function FunnelChart({ data, rows = [], loading = false }) {
+  const [selectedStage, setSelectedStage] = useState(null);
   const fmt = v => {
     if (v >= 1000000) return `R$ ${(v / 1000000).toFixed(1)} mi`;
     if (v >= 1000)    return `R$ ${(v / 1000).toFixed(1)} mil`;
@@ -329,6 +394,28 @@ function FunnelChart({ data }) {
   };
 
   const total = data.length;
+  const filteredRows = useMemo(
+    () =>
+      selectedStage
+        ? [...rows]
+            .filter((row) => resolveFunnelStageLabel(row?.stagE_ID) === selectedStage)
+            .sort((a, b) => (a?.title || "").localeCompare(b?.title || "", "pt-BR"))
+            .map((row, index) => ({
+              id: row.id || `${selectedStage}-${row.title || "sem-titulo"}-${index}`,
+              title: row.title || "-",
+              stageLabel: resolveFunnelStageLabel(row?.stagE_ID || ""),
+              dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
+            }))
+        : [],
+    [rows, selectedStage]
+  );
+
+  const handleStageCommand = (event, item) => {
+    const isCommandPressed = event.ctrlKey || event.metaKey;
+    if (!isCommandPressed) return;
+    if (loading || Number(item?.qty || 0) <= 0) return;
+    setSelectedStage((prev) => (prev === item.fase ? null : item.fase));
+  };
 
   return (
     <Card>
@@ -348,12 +435,18 @@ function FunnelChart({ data }) {
 
           return (
             <div key={item.fase}
-              title={`${item.fase}: ${fmt(item.total)} | ${item.qty}`}
+              title={
+                Number(item?.qty || 0) > 0
+                  ? `${item.fase}: ${fmt(item.total)} | ${item.qty} - Segure Ctrl e clique para abrir/fechar a planilha`
+                  : `${item.fase}: ${fmt(item.total)} | ${item.qty}`
+              }
+              onClick={(event) => handleStageCommand(event, item)}
               style={{
                 width: `${topW}%`, height: 40, background: color,
                 clipPath: `polygon(${leftClip.toFixed(1)}% 100%, ${rightClip.toFixed(1)}% 100%, 100% 0%, 0% 0%)`,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: "default", transition: "filter 0.15s",
+                cursor: loading || Number(item?.qty || 0) <= 0 ? "default" : "pointer",
+                transition: "filter 0.15s",
               }}
               onMouseEnter={e => e.currentTarget.style.filter = "brightness(1.12)"}
               onMouseLeave={e => e.currentTarget.style.filter = "none"}
@@ -369,14 +462,65 @@ function FunnelChart({ data }) {
           );
         })}
       </div>
+
+      {selectedStage && filteredRows.length > 0 && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden" }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            Etapa: {selectedStage}
+          </div>
+          <div style={{ maxHeight: 180, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
 
-function DonutBancos({ data }) {
+function DonutBancos({ data, rows = [], loading = false }) {
   const [active, setActive] = useState(null);
+  const [selectedBank, setSelectedBank] = useState(null);
   const total = data.reduce((s, d) => s + d.qty, 0);
   const item  = active ?? data[0];
+  const filteredRows = useMemo(
+    () =>
+      selectedBank
+        ? [...rows]
+            .filter((row) => resolveBankLabel(row?.instituicaoFinanceira) === selectedBank)
+            .sort((a, b) => (a?.title || "").localeCompare(b?.title || "", "pt-BR"))
+            .map((row, index) => ({
+              id: row.id || `${selectedBank}-${row.title || "sem-titulo"}-${index}`,
+              title: row.title || "-",
+              stageLabel: resolveStageLabel(row?.stagE_ID || ""),
+              dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
+            }))
+        : [],
+    [rows, selectedBank]
+  );
+
+  const handleBankCommand = (event, bank) => {
+    const isCommandPressed = event.ctrlKey || event.metaKey;
+    if (!isCommandPressed) return;
+    if (loading || Number(bank?.qty || 0) <= 0) return;
+    setSelectedBank((prev) => (prev === bank.name ? null : bank.name));
+  };
 
   return (
     <Card>
@@ -428,9 +572,16 @@ function DonutBancos({ data }) {
             <div key={d.name}
               onMouseEnter={() => setActive(d)}
               onMouseLeave={() => setActive(null)}
+              onClick={(event) => handleBankCommand(event, d)}
+              title={
+                Number(d?.qty || 0) > 0
+                  ? "Segure Ctrl e clique para abrir/fechar a planilha deste banco"
+                  : "Sem propostas para este banco"
+              }
               style={{
                 display: "flex", alignItems: "center", gap: 8,
-                cursor: "pointer", opacity: active && active.name !== d.name ? 0.4 : 1,
+                cursor: loading || Number(d?.qty || 0) <= 0 ? "default" : "pointer",
+                opacity: active && active.name !== d.name ? 0.4 : 1,
                 transition: "opacity 0.15s",
               }}
             >
@@ -443,6 +594,34 @@ function DonutBancos({ data }) {
         </div>
 
       </div>
+
+      {selectedBank && filteredRows.length > 0 && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden" }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            Banco: {selectedBank}
+          </div>
+          <div style={{ maxHeight: 180, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -623,6 +802,9 @@ function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
 export default function DashboardPage() {
   const [chartPeriod, setChartPeriod] = useState("Monthly");
   const [clientesExpanded, setClientesExpanded] = useState(false);
+  const [selectedBanco, setSelectedBanco] = useState("all");
+  const [periodStartDate, setPeriodStartDate] = useState("");
+  const [periodEndDate, setPeriodEndDate] = useState("");
   
  
   const [searchParams] = useSearchParams();
@@ -639,28 +821,115 @@ export default function DashboardPage() {
       console.warn("[DashboardPage] ID_Bitrix sem imagem mapeada:", effectiveBitrixId);
     }
   }, [loadingUser, effectiveBitrixId, buildingBgImage]);
+
+  const bancosOptions = useMemo(() => {
+    const map = new Map();
+
+    for (const deal of negocios || []) {
+      const label = resolveBankLabel(deal?.instituicaoFinanceira);
+      const value = normalizeFilterKey(label);
+      const current = map.get(value);
+      if (current) {
+        current.count += 1;
+      } else {
+        map.set(value, { value, label, count: 1 });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  }, [negocios]);
+
+  useEffect(() => {
+    if (selectedBanco === "all") return;
+    const stillExists = bancosOptions.some((option) => option.value === selectedBanco);
+    if (!stillExists) setSelectedBanco("all");
+  }, [bancosOptions, selectedBanco]);
+
+  const negociosFiltradosPorBanco = useMemo(() => {
+    if (selectedBanco === "all") return negocios;
+    return (negocios || []).filter(
+      (deal) => normalizeFilterKey(resolveBankLabel(deal?.instituicaoFinanceira)) === selectedBanco
+    );
+  }, [negocios, selectedBanco]);
+
+  const createDateBounds = useMemo(() => {
+    let minDate = null;
+    let maxDate = null;
+
+    for (const deal of negociosFiltradosPorBanco || []) {
+      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
+      if (!createdAt) continue;
+      if (!minDate || createdAt < minDate) minDate = createdAt;
+      if (!maxDate || createdAt > maxDate) maxDate = createdAt;
+    }
+
+    if (!minDate || !maxDate) return null;
+    return {
+      min: formatDateInputValue(minDate),
+      max: formatDateInputValue(maxDate),
+    };
+  }, [negociosFiltradosPorBanco]);
+
+  useEffect(() => {
+    if (!createDateBounds) {
+      setPeriodStartDate("");
+      setPeriodEndDate("");
+      return;
+    }
+
+    setPeriodStartDate((prev) => prev || createDateBounds.min);
+    setPeriodEndDate((prev) => prev || createDateBounds.max);
+  }, [createDateBounds]);
+
+  const negociosFiltrados = useMemo(() => {
+    const start = parseDateInput(periodStartDate);
+    const end = parseDateInput(periodEndDate);
+
+    if (!start && !end) return negociosFiltradosPorBanco;
+
+    let min = start;
+    let max = end;
+    if (min && max && min > max) {
+      min = end;
+      max = start;
+    }
+
+    return (negociosFiltradosPorBanco || []).filter((deal) => {
+      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
+      if (!createdAt) return false;
+      if (min && createdAt < min) return false;
+      if (max && createdAt > max) return false;
+      return true;
+    });
+  }, [negociosFiltradosPorBanco, periodStartDate, periodEndDate]);
+
+  const handleClearFilters = () => {
+    setSelectedBanco("all");
+    setPeriodStartDate(createDateBounds?.min || "");
+    setPeriodEndDate(createDateBounds?.max || "");
+  };
   //cards
-  const abertura = useKpiAbertura(negocios);
-  const emAndamento = useKpiEmAndamento(negocios);
-  const aprovado = useKpiAprovado(negocios);
-  const emitido = useKpiEmitido(negocios);
+  const abertura = useKpiAbertura(negociosFiltrados);
+  const emAndamento = useKpiEmAndamento(negociosFiltrados);
+  const aprovado = useKpiAprovado(negociosFiltrados);
+  const emitido = useKpiEmitido(negociosFiltrados);
 
   // visao volume por banco
-  const bancos = useGraficoBancos(negocios);
+  const bancos = useGraficoBancos(negociosFiltrados);
 
   // visao pipe
-  const pipe = useGraficoPipe(negocios);
+  const pipe = useGraficoPipe(negociosFiltrados);
 
   // visao funil
-  const pipeOperacional = useGraficoPipeOperacional(negocios);
+  const pipeOperacional = useGraficoPipeOperacional(negociosFiltrados);
 
   // visao descarte
-  const descarte = useGraficoDescarte(negocios)
+  const descarte = useGraficoDescarte(negociosFiltrados)
 
   //tabela clientes
   const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
-  const clientes = useTabelaClientes(negocios, clientesLimit);
-  const canExpandClientes = (negocios?.length || 0) > 8;
+  const clientes = useTabelaClientes(negociosFiltrados, clientesLimit);
+  const canExpandClientes = (negociosFiltrados?.length || 0) > 8;
   const empreendimentoCard = useMemo(() => {
     return {
       name: empreendimento?.name || "",
@@ -683,6 +952,95 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <input
+          type="date"
+          value={periodStartDate}
+          min={createDateBounds?.min || undefined}
+          max={createDateBounds?.max || undefined}
+          onChange={(e) => setPeriodStartDate(e.target.value)}
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            fontSize: 14,
+            color: "#1f2937",
+            outline: "none",
+          }}
+        />
+        <input
+          type="date"
+          value={periodEndDate}
+          min={createDateBounds?.min || undefined}
+          max={createDateBounds?.max || undefined}
+          onChange={(e) => setPeriodEndDate(e.target.value)}
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            fontSize: 14,
+            color: "#1f2937",
+            outline: "none",
+          }}
+        />
+        <div
+          style={{
+            minWidth: 230,
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 12px",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <select
+            value={selectedBanco}
+            onChange={(e) => setSelectedBanco(e.target.value)}
+            style={{
+              width: "100%",
+              border: "none",
+              background: "transparent",
+              outline: "none",
+              fontSize: 14,
+              color: "#1f2937",
+              cursor: "pointer",
+            }}
+          >
+            <option value="all">Banco - Todos ({bancosOptions.length})</option>
+            {bancosOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                Banco - {option.label} ({option.count})
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          onClick={handleClearFilters}
+          style={{
+            marginLeft: "auto",
+            height: 40,
+            border: "1px solid #d1d5db",
+            borderRadius: 12,
+            background: "#ffffff",
+            padding: "0 14px",
+            fontSize: 13,
+            color: "#1f2937",
+            fontWeight: 600,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          Limpar
+        </button>
+      </div>
       {/* Promo + KPI row */}
       <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
       {/* Property Feature Card */}
@@ -801,7 +1159,7 @@ export default function DashboardPage() {
         {/* Bar Chart */}
 
  {/* Donut Chart */}
-       <DonutBancos data={bancos} />
+       <DonutBancos data={bancos} rows={negociosFiltrados} loading={loading} />
 
       
       <BarraPipe data={pipe} />
@@ -816,7 +1174,7 @@ export default function DashboardPage() {
     <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
  {/* PIPE Operacional */}
         <div style={{ flex: 1, minWidth: 320 }}>
-          <FunnelChart data={pipeOperacional} />
+          <FunnelChart data={pipeOperacional} rows={negociosFiltrados} loading={loading} />
         </div>
 
       {/* Descarte por Motivo */}
