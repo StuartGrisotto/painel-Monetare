@@ -4,7 +4,8 @@ export function useKpiAprovado(negocios) {
   return useMemo(() => {
     const filtered = negocios.filter((n) => {
       const approvalDate = n.uF_CRM_1741716991 ?? n.UF_CRM_1741716991;
-      return approvalDate !== null && approvalDate !== undefined && String(approvalDate).trim() !== "";
+      const hasApprovalDate = approvalDate !== null && approvalDate !== undefined && String(approvalDate).trim() !== "";
+      return hasApprovalDate;
     });
 
     const qty   = filtered.length;

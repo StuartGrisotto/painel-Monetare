@@ -38,6 +38,14 @@ function Dashboard1Guard() {
   return <DashboardPage1 />;
 }
 
+function AdminOnlyRoute({ children }) {
+  const { usuario, loading } = useUsuario();
+  if (loading) return null;
+  const isAdmin = Number(usuario?.perfil || 0) === 1;
+  if (!isAdmin) return <Navigate to="/" replace />;
+  return children;
+}
+
 export default function App() {
   return (
     <AuthProvider>

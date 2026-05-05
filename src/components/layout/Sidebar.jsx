@@ -37,6 +37,7 @@ export default function Sidebar() {
     items: section.items.filter((item) => {
       if (item.path === "/dashboard-2" && isAdmin) return false;
       if (item.path === "/dashboard-1" && isEmpreendimento) return false;
+      if (item.adminOnly && !isAdmin) return false;
       return true;
     }),
   }));

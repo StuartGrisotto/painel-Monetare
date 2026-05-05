@@ -32,6 +32,7 @@ import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useEmpreendimento } from "../hooks/useEmpreendimento";
 import { useUsuario } from "../hooks/useUsuario";
+import { formatEtapaDisplayLabel } from "../utils/etapaLabels";
 
 const PIPE_STAGE_CONFIG = [
   { stageId: "C26:NEW", label: "Lead" },
@@ -94,6 +95,29 @@ function getFieldValue(row, fieldKey) {
   return row?.[fieldKey];
 }
 
+function getDisplayValue(value) {
+  if (value == null) return "";
+  if (Array.isArray(value)) {
+    const first = value.find((item) => getDisplayValue(item));
+    return getDisplayValue(first);
+  }
+  if (typeof value === "object") {
+    const candidate =
+      value.name ??
+      value.NAME ??
+      value.label ??
+      value.LABEL ??
+      Object.values(value).find((item) => getDisplayValue(item));
+    return getDisplayValue(candidate);
+  }
+  return String(value).trim();
+}
+
+function getEtapaValue(row) {
+  const etapa = getDisplayValue(row?.UF_CRM_1777404591) || getDisplayValue(row?.uF_CRM_1777404591);
+  return formatEtapaDisplayLabel(etapa, "-");
+}
+
 const FUNNEL_STAGE_CONFIG = [
   { key: "UC_6AAQ9Q", label: "Novas propostas" },
   { key: "C26:UC_ZP9AI2", label: "Novas propostas" },
@@ -148,6 +172,7 @@ function KPICard({
           id: row.id || `${label}-${row.title || "sem-titulo"}-${index}`,
           title: row.title || "-",
           stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          etapa: getEtapaValue(row),
           dateValue: formatDealDate(getFieldValue(row, dateField)),
         })),
     [rows, label, dateField]
@@ -216,7 +241,8 @@ function KPICard({
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -225,6 +251,7 @@ function KPICard({
                   <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.etapa}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
                   </tr>
                 ))}
@@ -258,6 +285,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
           id: row.id || `${row.title || "sem-titulo"}-${index}`,
           title: row.title || "-",
           stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          etapa: getEtapaValue(row),
           dateValue: formatDealDate(getFieldValue(row, dateField)),
         })),
     [rows, dateField]
@@ -328,7 +356,8 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -337,6 +366,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
                   <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.etapa}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
                   </tr>
                 ))}
@@ -569,7 +599,7 @@ function DonutBancos({ data, rows = [], loading = false }) {
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -653,7 +683,7 @@ function DescartePorMotivo({ data }) {
   return (
     <Card style={{ flex: 1 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>Descarte por Motivo</div>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>Descarte por Etapa</div>
         <div style={{
           display: "flex", alignItems: "center", gap: 6,
           background: "var(--red-light)", color: "var(--red-text)",
@@ -959,7 +989,7 @@ export default function DashboardPage() {
           <FunnelChart data={pipeOperacional} rows={negocios} loading={loading} />
         </div>
 
-      {/* Descarte por Motivo */}
+      {/* Descarte por Etapa */}
      <DescartePorMotivo data={descarte} />
 
      

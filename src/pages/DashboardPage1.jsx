@@ -1,7 +1,8 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import * as XLSX from "xlsx";
 import {
-  BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line,
+  BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line, CartesianGrid, Customized,
   PieChart, Pie,LabelList ,
 } from "recharts";
 import { Card, SectionHeader, Badge, Avatar, Sparkline, PageWrapper, Select } from "../components/shared";
@@ -22,23 +23,28 @@ import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useRankingEmpreendimentosDataset } from "../hooks/useRankingEmpreendimentosDataset";
 import RankingEmpreendimentosCard from "../components/dashboard/RankingEmpreendimentosCard";
 import GoogleGoiasMapCard from "../components/dashboard/GoogleGoiasMapCard";
+import { formatEtapaDisplayLabel } from "../utils/etapaLabels";
 
 const PIPE_STAGE_CONFIG = [
-  { stageId: "C26:NEW", label: "Lead" },
-  { stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
-  { stageId: "C26:UC_CZO1G1", label: "Simulacao Enviada" },
-  { stageId: "C26:PREPARATION", label: "Retornar" },
-  { stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
-  { stageId: "C26:UC_300GZF", label: "Standby" },
-  { stageId: "LOSE", label: "Descarte" },
-  { stageId: "C26:LOSE", label: "Descarte" },
+  {stageId: "C26:NEW", label: "Lead" },
+  {stageId: "C26:EXECUTING", label: "Entrevista Realizada" },
+  {stageId: "C26:UC_CZO1G1", label: "Simulacao Enviada" },
+  {stageId: "C26:PREPARATION", label: "Retornar" },
+  {stageId: "C26:PREPAYMENT_INVOIC", label: "Sem Contato" },
+  {stageId: "C26:UC_300GZF", label: "Standby" },
+  {stageId: "LOSE", label: "Descarte" },
+  {stageId: "C26:LOSE", label: "Descarte" },
   {stageId: "UC_JJV3IE", label: "Repescagem"},
   {stageId: "UC_EVVWPI", label: "Finalizados"},
   {stageId: "UC_5NN4RE", label: "CheckList"},
   {stageId: "FINAL_INVOICE", label: "Emissao de Contrato"},
   {stageId: "C26:UC_309BB3", label: "Aguardando Habite-se"},
-    {stageId: "UC_PZ1IF9", label: "Registro"},
-    {stageId: "C26:UC_KXORY1", label: "Outra Acessoria"},
+  {stageId: "UC_PZ1IF9", label: "Registro"},
+  {stageId: "C26:UC_KXORY1", label: "Outra Acessoria"},
+  {stageId: "NEW", label: "Análise de crédito"},
+  {stageId: "PREPAYMENT_INVOICE", label: "Montagem de dossiê"},
+  {stageId: "UC_B7JG7I", label: "Assinatura"},
+  {stageId: "EXECUTING", label: "Análise jurídica"},
 ];
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
@@ -399,6 +405,29 @@ function getFieldValue(row, fieldKey) {
   return row?.[fieldKey];
 }
 
+function getDisplayValue(value) {
+  if (value == null) return "";
+  if (Array.isArray(value)) {
+    const first = value.find((item) => getDisplayValue(item));
+    return getDisplayValue(first);
+  }
+  if (typeof value === "object") {
+    const candidate =
+      value.name ??
+      value.NAME ??
+      value.label ??
+      value.LABEL ??
+      Object.values(value).find((item) => getDisplayValue(item));
+    return getDisplayValue(candidate);
+  }
+  return String(value).trim();
+}
+
+function getEtapaValue(row) {
+  const etapa = getDisplayValue(row?.UF_CRM_1777404591) || getDisplayValue(row?.uF_CRM_1777404591);
+  return formatEtapaDisplayLabel(etapa, "-");
+}
+
 const FUNNEL_STAGE_CONFIG = [
   { key: "UC_6AAQ9Q", label: "Novas propostas" },
   { key: "C26:UC_ZP9AI2", label: "Novas propostas" },
@@ -416,13 +445,21 @@ const FUNNEL_STAGE_CONFIG = [
 
 const FUNNEL_STAGE_LABEL_BY_ID = FUNNEL_STAGE_CONFIG.reduce((acc, item) => {
   acc[item.key] = item.label;
+  if (!String(item.key).startsWith("C26:")) {
+    acc[`C26:${item.key}`] = item.label;
+  }
   return acc;
 }, {});
+
+function getDealStageId(deal) {
+  return deal?.stagE_ID ?? deal?.stageid ?? deal?.stageId ?? deal?.stageID ?? deal?.STAGE_ID ?? "";
+}
 
 function resolveFunnelStageLabel(stageId) {
   const normalized = String(stageId || "").trim();
   if (!normalized) return null;
-  return FUNNEL_STAGE_LABEL_BY_ID[normalized] || null;
+  const prefixed = normalized.startsWith("C26:") ? normalized : `C26:${normalized}`;
+  return FUNNEL_STAGE_LABEL_BY_ID[normalized] || FUNNEL_STAGE_LABEL_BY_ID[prefixed] || null;
 }
 
 function resolveBankLabel(value) {
@@ -453,14 +490,13 @@ function KPICard({
           id: row.id || `${label}-${row.title || "sem-titulo"}-${index}`,
           title: row.title || "-",
           stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          etapa: getEtapaValue(row),
           dateValue: formatDealDate(getFieldValue(row, dateField)),
         })),
     [rows, label, dateField]
   );
   const hasRows = mappedRows.length > 0;
-  const handleValueCommand = (event) => {
-    const isCommandPressed = event.ctrlKey || event.metaKey;
-    if (!isCommandPressed) return;
+  const handleValueCommand = () => {
     if (loading || !hasRows) return;
     setShowSheet((prev) => !prev);
   };
@@ -486,7 +522,7 @@ function KPICard({
       {/* Valor principal */}
       <div
         onClick={handleValueCommand}
-        title={hasRows ? "Segure Ctrl e clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
+        title={hasRows ? "Clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
         style={{
           fontSize: 20,
           fontWeight: 700,
@@ -521,7 +557,8 @@ function KPICard({
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -530,6 +567,7 @@ function KPICard({
                   <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.etapa}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
                   </tr>
                 ))}
@@ -563,14 +601,13 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
           id: row.id || `${row.title || "sem-titulo"}-${index}`,
           title: row.title || "-",
           stageLabel: resolveStageLabel(row.stagE_ID || ""),
+          etapa: getEtapaValue(row),
           dateValue: formatDealDate(getFieldValue(row, dateField)),
         })),
     [rows, dateField]
   );
   const hasRows = mappedRows.length > 0;
-  const handleValueCommand = (event) => {
-    const isCommandPressed = event.ctrlKey || event.metaKey;
-    if (!isCommandPressed) return;
+  const handleValueCommand = () => {
     if (loading || !hasRows) return;
     setShowSheet((prev) => !prev);
   };
@@ -612,7 +649,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
         <span
           onClick={handleValueCommand}
-          title={hasRows ? "Segure Ctrl e clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
+          title={hasRows ? "Clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
           style={{ fontSize: 20, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
         >
           {value}
@@ -633,7 +670,8 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -642,6 +680,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
                   <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.etapa}</td>
                     <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
                   </tr>
                 ))}
@@ -667,21 +706,19 @@ function FunnelChart({ data, rows = [], loading = false }) {
     () =>
       selectedStage
         ? [...rows]
-            .filter((row) => resolveFunnelStageLabel(row?.stagE_ID) === selectedStage)
+            .filter((row) => resolveFunnelStageLabel(getDealStageId(row)) === selectedStage)
             .sort((a, b) => (a?.title || "").localeCompare(b?.title || "", "pt-BR"))
             .map((row, index) => ({
               id: row.id || `${selectedStage}-${row.title || "sem-titulo"}-${index}`,
               title: row.title || "-",
-              stageLabel: resolveFunnelStageLabel(row?.stagE_ID || ""),
+              stageLabel: resolveFunnelStageLabel(getDealStageId(row)),
               dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
             }))
         : [],
     [rows, selectedStage]
   );
 
-  const handleStageCommand = (event, item) => {
-    const isCommandPressed = event.ctrlKey || event.metaKey;
-    if (!isCommandPressed) return;
+  const handleStageCommand = (item) => {
     if (loading || Number(item?.qty || 0) <= 0) return;
     setSelectedStage((prev) => (prev === item.fase ? null : item.fase));
   };
@@ -706,10 +743,10 @@ function FunnelChart({ data, rows = [], loading = false }) {
             <div key={item.fase}
               title={
                 Number(item?.qty || 0) > 0
-                  ? `${item.fase}: ${fmt(item.total)} | ${item.qty} - Segure Ctrl e clique para abrir/fechar a planilha`
+                  ? `${item.fase}: ${fmt(item.total)} | ${item.qty} - Clique para abrir/fechar a planilha`
                   : `${item.fase}: ${fmt(item.total)} | ${item.qty}`
               }
-              onClick={(event) => handleStageCommand(event, item)}
+              onClick={() => handleStageCommand(item)}
               style={{
                 width: `${topW}%`, height: 40, background: color,
                 clipPath: `polygon(${leftClip.toFixed(1)}% 100%, ${rightClip.toFixed(1)}% 100%, 100% 0%, 0% 0%)`,
@@ -784,9 +821,7 @@ function DonutBancos({ data, rows = [], loading = false }) {
     [rows, selectedBank]
   );
 
-  const handleBankCommand = (event, bank) => {
-    const isCommandPressed = event.ctrlKey || event.metaKey;
-    if (!isCommandPressed) return;
+  const handleBankCommand = (bank) => {
     if (loading || Number(bank?.qty || 0) <= 0) return;
     setSelectedBank((prev) => (prev === bank.name ? null : bank.name));
   };
@@ -841,10 +876,10 @@ function DonutBancos({ data, rows = [], loading = false }) {
             <div key={d.name}
               onMouseEnter={() => setActive(d)}
               onMouseLeave={() => setActive(null)}
-              onClick={(event) => handleBankCommand(event, d)}
+              onClick={() => handleBankCommand(d)}
               title={
                 Number(d?.qty || 0) > 0
-                  ? "Segure Ctrl e clique para abrir/fechar a planilha deste banco"
+                  ? "Clique para abrir/fechar a planilha deste banco"
                   : "Sem propostas para este banco"
               }
               style={{
@@ -874,7 +909,7 @@ function DonutBancos({ data, rows = [], loading = false }) {
               <thead>
                 <tr style={{ background: "#f8fafc" }}>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
-                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Stage ID</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
                   <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
                 </tr>
               </thead>
@@ -896,52 +931,235 @@ function DonutBancos({ data, rows = [], loading = false }) {
 }
 
 
-function BarraPipe({ data }) {
-  const visibleData = (data || []).filter((item) => Number(item?.qty) > 0);
-  const fmt = v => v >= 1000000
-    ? `R$ ${(v/1000000).toFixed(1)}mi`
-    : `R$ ${(v/1000).toFixed(0)}k`;
+const LEAD_PHASE_LEGEND = [
+  { label: "Lead", color: "#378ADD" },
+  { label: "Entrevista", color: "#1D9E75" },
+  { label: "Standby", color: "#BA7517" },
+  { label: "Descarte", color: "#E24B4A" },
+];
+
+function getShortChartLabel(value) {
+  const label = String(value || "").trim();
+  return label.length > 18 ? `${label.slice(0, 16)}...` : label;
+}
+
+function LeadPipeTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+
+  const item = payload[0]?.payload || {};
+  return (
+    <div
+      className="lead-pipe-tooltip"
+      style={{
+        background: "var(--color-background-primary, #ffffff)",
+        border: "1px solid var(--color-border-tertiary, var(--border))",
+        borderRadius: 8,
+        padding: 10,
+        color: "var(--text-primary)",
+        fontSize: 12,
+        boxShadow: "0 4px 12px rgba(15,23,42,0.08)",
+      }}
+    >
+      <div style={{ fontWeight: 700, marginBottom: 6 }}>{item.fullLabel || item.label}</div>
+      <div style={{ color: "var(--text-secondary)" }}>Quantidade: {Number(item.qty || 0).toLocaleString("pt-BR")}</div>
+      <div style={{ color: "var(--text-secondary)" }}>Fase: {item.phaseLabel || "-"}</div>
+    </div>
+  );
+}
+
+function LeadPhaseSeparators({ data, xAxisMap, offset }) {
+  const xAxis = Object.values(xAxisMap || {})[0];
+  const ticks = xAxis?.ticks || [];
+  const scale = xAxis?.scale;
+  const bandWidth = typeof scale?.bandwidth === "function" ? scale.bandwidth() : 0;
+  const chartTop = Number(offset?.top || 0);
+  const chartBottom = chartTop + Number(offset?.height || 0);
+
+  if (!data?.length) return null;
+
+  const tickByValue = ticks.reduce((acc, tick) => {
+    acc[tick.value] = tick;
+    return acc;
+  }, {});
+
+  const separators = [];
+  for (let index = 0; index < data.length - 1; index += 1) {
+    if (data[index]?.phaseKey === data[index + 1]?.phaseKey) continue;
+
+    const currentTick = tickByValue[data[index]?.key] || ticks[index];
+    const nextTick = tickByValue[data[index + 1]?.key] || ticks[index + 1];
+    const scaledCurrentX = typeof scale === "function" ? Number(scale(data[index]?.key)) + bandWidth / 2 : NaN;
+    const scaledNextX = typeof scale === "function" ? Number(scale(data[index + 1]?.key)) + bandWidth / 2 : NaN;
+    const currentX = Number.isFinite(scaledCurrentX) ? scaledCurrentX : Number(currentTick?.coordinate);
+    const nextX = Number.isFinite(scaledNextX) ? scaledNextX : Number(nextTick?.coordinate);
+
+    if (!Number.isFinite(currentX) || !Number.isFinite(nextX)) continue;
+    separators.push((currentX + nextX) / 2);
+  }
 
   return (
-    <Card style={{ flex: 2 }}>
-      <SectionHeader title="LEAD" />
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={visibleData} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
+    <g>
+      {separators.map((x, index) => (
+        <line
+          key={index}
+          x1={x}
+          x2={x}
+          y1={chartTop}
+          y2={chartBottom}
+          stroke="#94a3b8"
+          strokeWidth={1}
+          strokeDasharray="5 5"
+          opacity={0.8}
+        />
+      ))}
+    </g>
+  );
+}
+
+function BarraPipe({ data }) {
+  const [selectedBarKey, setSelectedBarKey] = useState(null);
+  const visibleData = (data || []).filter((item) => Number(item?.qty) > 0);
+  const selectedBar = visibleData.find((item) => item.key === selectedBarKey);
+  const filteredRows = useMemo(
+    () =>
+      selectedBar
+        ? [...(selectedBar.rows || [])]
+            .sort((a, b) => (a?.title || "").localeCompare(b?.title || "", "pt-BR"))
+            .map((row, index) => ({
+              id: row.id || `${selectedBar.key}-${row.title || "sem-titulo"}-${index}`,
+              title: row.title || "-",
+              stageLabel: selectedBar.phaseLabel || resolveStageLabel(row?.stagE_ID || ""),
+              etapa: selectedBar.phaseKey === "ENTREVISTA" || selectedBar.phaseKey === "STANDBY" ? selectedBar.label : "-",
+              dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
+            }))
+        : [],
+    [selectedBar]
+  );
+
+  const handleBarCommand = (bar) => {
+    if (Number(bar?.qty || 0) <= 0) return;
+    setSelectedBarKey((prev) => (prev === bar.key ? null : bar.key));
+  };
+
+  return (
+    <Card
+      padding="20px 24px"
+      style={{
+        flex: 2,
+        marginBottom: 0,
+        border: "0.5px solid var(--color-border-tertiary, var(--border))",
+        borderRadius: "var(--border-radius-lg, var(--radius-lg))",
+        background: "var(--color-background-primary, var(--surface))",
+        boxShadow: "none",
+      }}
+    >
+      <style>{`
+        @media (prefers-color-scheme: dark) {
+          .lead-pipe-tooltip {
+            background: #2a2a2a !important;
+            border-color: rgba(255,255,255,0.14) !important;
+            color: #f8fafc !important;
+          }
+          .lead-pipe-tooltip div {
+            color: inherit !important;
+          }
+        }
+      `}</style>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 18, marginBottom: 18, flexWrap: "wrap" }}>
+        <div>
+          <div
+            style={{
+              fontSize: 11,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "var(--color-text-tertiary, var(--text-muted))",
+              fontWeight: 700,
+              marginBottom: 4,
+            }}
+          >
+            PROPOSTAS POR FASE E ETAPA
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          {LEAD_PHASE_LEGEND.map((item) => (
+            <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-secondary)" }}>
+              <span style={{ width: 10, height: 10, borderRadius: 2, background: item.color, display: "inline-block" }} />
+              <span>{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <ResponsiveContainer width="100%" height={286}>
+        <BarChart data={visibleData} barSize={32} margin={{ top: 6, right: 8, left: 0, bottom: 72 }}>
+          <CartesianGrid vertical={false} stroke="var(--color-border-tertiary, #e2e8f0)" strokeWidth={0.5} />
           <XAxis
-            dataKey="label"
-            axisLine={false} tickLine={false}
-            tick={{ fontSize: 10, fill: "#94a3b8" }}
-            angle={-35} textAnchor="end" interval={0}
+            dataKey="key"
+            axisLine={false}
+            tickLine={false}
+            tick={{ fontSize: 11, fill: "var(--color-text-tertiary, #94a3b8)" }}
+            tickFormatter={(key) => getShortChartLabel(visibleData.find((item) => item.key === key)?.label || key)}
+            angle={-35}
+            textAnchor="end"
+            interval={0}
           />
           <YAxis
-            axisLine={false} tickLine={false}
-            tick={{ fontSize: 10, fill: "#94a3b8" }}
-            tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fontSize: 11, fill: "var(--color-text-tertiary, #94a3b8)" }}
+            tickCount={5}
+            tickFormatter={(v) => Number(v || 0).toLocaleString("pt-BR")}
           />
-        <Tooltip
-  formatter={(v, _, props) => [
-    `${props.payload.qty} negocios - ${fmt(props.payload.total)}`,
-    props.payload.label,
-  ]}
-  contentStyle={{
-    background: "white",
-    border: "1px solid var(--border-light)",
-    borderRadius: 8,
-    color: "var(--text-primary)",
-    fontSize: 12,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-  }}
-  labelStyle={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 4 }}
-  itemStyle={{ color: "var(--text-secondary)" }}
-          cursor={{ fill: "var(--border-light)" }}
-/>
-          <Bar dataKey="qty" radius={[6, 6, 0, 0]}>
-            {visibleData.map((entry, i) => (
-              <Cell key={i} fill={entry.descarte ? "#ef4444" : "#003a5d"} />
+          <Tooltip content={<LeadPipeTooltip />} cursor={{ fill: "rgba(148, 163, 184, 0.12)" }} />
+          <Bar
+            dataKey="qty"
+            radius={[4, 4, 0, 0]}
+            isAnimationActive={false}
+            onClick={(bar) => handleBarCommand(bar?.payload)}
+          >
+            {visibleData.map((entry) => (
+              <Cell
+                key={entry.key}
+                fill={entry.fill || entry.color}
+                opacity={selectedBarKey && selectedBarKey !== entry.key ? 0.45 : 1}
+                style={{ cursor: "pointer", outline: "none" }}
+              />
             ))}
           </Bar>
+          <Customized component={(props) => <LeadPhaseSeparators {...props} data={visibleData} />} />
         </BarChart>
       </ResponsiveContainer>
+
+      {selectedBar && filteredRows.length > 0 && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden" }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            {selectedBar.phaseLabel}: {selectedBar.fullLabel || selectedBar.label}
+          </div>
+          <div style={{ maxHeight: 180, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Etapa</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.stageLabel}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.etapa}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -949,48 +1167,53 @@ function BarraPipe({ data }) {
 
 function DescartePorMotivo({ data }) {
   const { total, items } = data;
-  const max = items[0]?.qty || 1;
-
-  const fmt = v => v.toLocaleString("pt-BR", {
-    style: "currency", currency: "BRL", maximumFractionDigits: 2,
-  });
+  const maxQty = Math.max(...items.map((item) => Number(item.qty || 0)), 1);
+  const valorEmRisco = items.reduce((sum, item) => sum + Number(item.total || 0), 0);
+  const formatMillions = (value) =>
+    `R$ ${(Number(value || 0) / 1000000).toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })} mi`;
 
   return (
-    <Card style={{ flex: 1 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>Descarte por Motivo</div>
-        <div style={{
-          display: "flex", alignItems: "center", gap: 6,
-          background: "var(--red-light)", color: "var(--red-text)",
-          borderRadius: 8, padding: "4px 10px", fontSize: 12, fontWeight: 600,
-        }}>
-          Total: {total}
+    <Card style={{ flex: 1, height: 520, maxHeight: 520, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 14, flexShrink: 0 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: 700 }}>
+            DESCARTE POR MOTIVO
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, minWidth: 220 }}>
+          <div style={{ background: "var(--surface-2)", borderRadius: 8, padding: "8px 10px" }}>
+            <div style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Total descartado</div>
+            <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 800 }}>{total.toLocaleString("pt-BR")} propostas</div>
+          </div>
+          <div style={{ background: "var(--surface-2)", borderRadius: 8, padding: "8px 10px" }}>
+            <div style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Valor em risco</div>
+            <div style={{ fontSize: 14, color: "#791F1F", fontWeight: 800 }}>{formatMillions(valorEmRisco)}</div>
+          </div>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {items.map((item, i) => {
-          const pct = (item.qty / max) * 100;
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minHeight: 0, overflowY: "auto", paddingRight: 2 }}>
+        {items.map((item) => {
+          const pct = (Number(item.qty || 0) / maxQty) * 100;
           return (
-            <div key={item.motivo}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>{item.motivo}</span>
-                <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                  {item.qty} - {fmt(item.total)}
-                </span>
+            <div
+              key={item.motivo}
+              onMouseEnter={(event) => { event.currentTarget.style.background = "var(--surface-2)"; }}
+              onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
+              style={{ display: "grid", gridTemplateColumns: "minmax(120px, 1.15fr) minmax(90px, 1fr) 52px 78px", alignItems: "center", gap: 10, borderRadius: 8, padding: "4px 8px", transition: "background 0.15s ease" }}
+            >
+              <span title={item.motivo} style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {item.motivo}
+              </span>
+              <div style={{ height: 6, background: "var(--border-light)", borderRadius: 99, overflow: "hidden" }}>
+                <div style={{ height: 6, width: `${pct}%`, background: "#E24B4A", borderRadius: 99 }} />
               </div>
-              <div style={{ height: 8, background: "var(--border-light)", borderRadius: 99 }}>
-                <div style={{
-                  height: 8, borderRadius: 99,
-                  width: `${pct}%`,
-                  background: i === 0
-                    ? "linear-gradient(90deg, #ef4444, #f87171)"
-                    : i === 1
-                    ? "linear-gradient(90deg, #f97316, #fb923c)"
-                    : "linear-gradient(90deg, #003a5d, #60a5fa)",
-                  transition: "width 0.6s ease",
-                }} />
-              </div>
+              <span style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 800, textAlign: "right" }}>{item.qty}</span>
+              <span style={{ fontSize: 12, color: "#791F1F", fontWeight: 800, textAlign: "right" }}>{formatMillions(item.total)}</span>
             </div>
           );
         })}
@@ -1005,32 +1228,77 @@ function DescartePorMotivo({ data }) {
   );
 }
 
-function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
+function TabelaClientes({ data, exportData, expanded, onToggleExpand, canExpand }) {
+  const rowsForExport = Array.isArray(exportData) ? exportData : data;
+  const hasData = Array.isArray(rowsForExport) && rowsForExport.length > 0;
+
+  const handleExportXlsx = () => {
+    if (!hasData) return;
+
+    const rows = rowsForExport.map((row) => ({
+      Cliente: row.title ?? "-",
+      Valor: Number(row.opportunity || 0),
+      Status: row.status ?? "-",
+      Etapa: row.etapa ?? "-",
+      Banco: row.banco ?? "-",
+      "Ultimo comentario": row.comentario ?? "-",
+      "Data criacao": row.dataCriacao ?? "-",
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Clientes");
+    const dateKey = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `clientes-dashboard-1-${dateKey}.xlsx`);
+  };
+
   return (
     <Card style={{ flex: 2 }}>
-      <SectionHeader title="Clientes" action={
-        <button
-          onClick={onToggleExpand}
-          disabled={!canExpand}
-          style={{
-            border: "1px solid var(--border)",
-            borderRadius: 8,
-            padding: "6px 14px",
-            background: "white",
-            fontSize: 12,
-            color: "var(--text-secondary)",
-            cursor: canExpand ? "pointer" : "not-allowed",
-            fontWeight: 500,
-            opacity: canExpand ? 1 : 0.6,
-          }}
-        >
-          {expanded ? "Ver menos" : "Ver mais"}
-        </button>
-      } />
+      <SectionHeader
+        title="Clientes"
+        action={
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={handleExportXlsx}
+              disabled={!hasData}
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 8,
+                padding: "6px 14px",
+                background: "white",
+                fontSize: 12,
+                color: "var(--text-secondary)",
+                cursor: hasData ? "pointer" : "not-allowed",
+                fontWeight: 500,
+                opacity: hasData ? 1 : 0.6,
+              }}
+            >
+              Exportar
+            </button>
+            <button
+              onClick={onToggleExpand}
+              disabled={!canExpand}
+              style={{
+                border: "1px solid var(--border)",
+                borderRadius: 8,
+                padding: "6px 14px",
+                background: "white",
+                fontSize: 12,
+                color: "var(--text-secondary)",
+                cursor: canExpand ? "pointer" : "not-allowed",
+                fontWeight: 500,
+                opacity: canExpand ? 1 : 0.6,
+              }}
+            >
+              {expanded ? "Ver menos" : "Ver mais"}
+            </button>
+          </div>
+        }
+      />
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
        <thead>
   <tr style={{ borderBottom: "1px solid var(--border-light)" }}>
-    {["Cliente", "Valor", "Status", "Banco", "Ultimo Comentario"].map(h => (
+    {["Cliente", "Valor", "Status", "Etapa", "Banco", "Ultimo Comentario"].map(h => (
       <th key={h} style={{ textAlign: "left", padding: "8px 12px", fontSize: 11, color: "var(--text-muted)", fontWeight: 600 }}>{h}</th>
     ))}
   </tr>
@@ -1056,6 +1324,7 @@ function TabelaClientes({ data, expanded, onToggleExpand, canExpand }) {
         </span>
       </td>
       <td style={{ padding: "11px 12px" }}><Badge label={row.status} /></td>
+      <td style={{ padding: "11px 12px", fontSize: 12, color: "var(--text-secondary)", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.etapa}</td>
       <td style={{ padding: "11px 12px", fontSize: 12, color: "var(--text-secondary)" }}>{row.banco}</td>
       <td style={{ padding: "11px 12px", fontSize: 12, color: "var(--text-secondary)", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {row.comentario}
@@ -1232,6 +1501,7 @@ export default function DashboardPage() {
   //tabela clientes
   const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
   const clientes = useTabelaClientes(negociosFiltrados, clientesLimit);
+  const clientesTodos = useTabelaClientes(negociosFiltrados, Number.POSITIVE_INFINITY);
   const canExpandClientes = (negociosFiltrados?.length || 0) > 8;
   const rankingEmpreendimentosDataset = useRankingEmpreendimentosDataset(negociosFiltrados);
 
@@ -1371,7 +1641,7 @@ export default function DashboardPage() {
               cursor: "pointer",
             }}
           >
-            <option value="all">Empreendimento - Todos</option>
+            <option value="all">Empreendimento - Todos ({empreendimentoOptions.length})</option>
             {empreendimentoOptions.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.id} - {option.label}
@@ -1476,7 +1746,7 @@ export default function DashboardPage() {
           <FunnelChart data={pipeOperacional} rows={negociosFiltrados} loading={loading} />
         </div>
 
-      {/* Descarte por Motivo */}
+      {/* Descarte por Etapa */}
      <DescartePorMotivo data={descarte} />
 
      
@@ -1496,6 +1766,7 @@ export default function DashboardPage() {
         <div style={{ display: "flex", gap: 16 }}>
           <TabelaClientes
             data={clientes}
+            exportData={clientesTodos}
             expanded={clientesExpanded}
             canExpand={canExpandClientes}
             onToggleExpand={() => setClientesExpanded((prev) => !prev)}
@@ -1506,6 +1777,8 @@ export default function DashboardPage() {
     </PageWrapper>
   );
 }
+
+
 
 
 

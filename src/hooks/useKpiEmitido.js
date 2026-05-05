@@ -4,7 +4,8 @@ export function useKpiEmitido(negocios) {
   return useMemo(() => {
     const filtered = negocios.filter((n) => {
       const emitidoDate = n.uF_CRM_1741715854 ?? n.UF_CRM_1741715854;
-      return emitidoDate !== null && emitidoDate !== undefined && String(emitidoDate).trim() !== "";
+      const hasEmitidoDate = emitidoDate !== null && emitidoDate !== undefined && String(emitidoDate).trim() !== "";
+      return hasEmitidoDate;
     });
 
     const qty   = filtered.length;
