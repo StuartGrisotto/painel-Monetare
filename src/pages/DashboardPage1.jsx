@@ -78,6 +78,7 @@ const GOOGLE_MAPS_API_KEY = String(
     ""
 ).trim();
 const GOOGLE_MAPS_MAP_ID = "DEMO_MAP_ID";
+
 const GO_TEST_MARKERS_LATLNG_EXAMPLE = [
   { id: "go-001", label: "BE GREAT", lat: -16.722519848486016, lng: -49.272636528662005, color: "#10B981" },
   { id: "go-002", label: "BOSQUE DOS BURITIS", lat: -16.68188813445387, lng: -49.26156399460007, color: "#10B981" },
@@ -91,7 +92,6 @@ const GO_TEST_MARKERS_LATLNG_EXAMPLE = [
   { id: "go-010", label: "URBAN GARDEN", lat: -16.69096755284288, lng: -49.2828960005547, color: "#10B981" },
   { id: "go-011", label: "WISH 675", lat: -23.624487462489434, lng: -46.63418967866827, color: "#10B981" },
 ];
-
 
 function formatYAxisCompact(value) {
   return compactNumber.format(Number(value) || 0);
