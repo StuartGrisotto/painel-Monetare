@@ -45,9 +45,6 @@ export function useGraficoPipeOperacional(negocios) {
     const stageToLabel = {};
     STAGES.forEach((stage) => {
       stageToLabel[stage.key] = stage.label;
-      if (!String(stage.key).startsWith("C26:")) {
-        stageToLabel[`C26:${stage.key}`] = stage.label;
-      }
     });
 
     const map = {};

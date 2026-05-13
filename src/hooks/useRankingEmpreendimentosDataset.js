@@ -12,6 +12,7 @@ const EMPREENDIMENTO_LABEL_BY_ID = {
   "1162": "WISH 675",
   "1164": "CASA 35",
   "1166": "COPAS DO BOSQUE",
+  "1250": "ARTE SQUARE HOME",
 };
 
 function parseOpportunityValue(rawValue) {
@@ -110,4 +111,3 @@ export function useRankingEmpreendimentosDataset(negocios) {
       }));
   }, [negocios]);
 }
-

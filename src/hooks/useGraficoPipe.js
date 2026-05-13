@@ -1,6 +1,6 @@
 ﻿import { useMemo } from "react";
 
-import { formatEtapaDisplayLabel } from "../utils/etapaLabels";
+import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
 
 const PIPE_STAGE_CONFIG = [
   { stageId: "C26:NEW", phaseKey: "LEAD", phaseLabel: "Lead", color: "#378ADD" },
@@ -16,33 +16,6 @@ const PIPE_PHASE_BY_STAGE_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
 }, {});
 
 const PIPE_PHASE_ORDER = ["LEAD", "ENTREVISTA", "STANDBY", "DESCARTE"];
-
-const ETAPA_LABEL_BY_ID = {
-  "1192": "00.1 - Contato IA Realizado",
-  "1194": "01.1 - 1° Contato Sem Retorno",
-  "1196": "01.2 - 2° Contato Sem Retorno",
-  "1198": "01.3 - 3° Contato Sem Retorno",
-  "1200": "01.4 - Simulação em Analise",
-  "1202": "01.5 - Aguardando Docs",
-  "1204": "02.1 - Decidindo Fin/Quitar",
-  "1206": "02.2 - Aguardando Habite-se",
-  "1208": "02.3 - Venda da Unidade",
-  "1210": "02.4 - Aguardando, Aprovado em outra IF",
-  "1238": "02.5 - Restrição no CPF",
-  "1212": "09 - CANCELADO/ DESISTÊNCIA",
-  "1214": "09.1 - QUITAR A VISTA",
-  "1216": "09.10 - FAZER SESSÃO DE DIREITO - TRANFERÊNCIA DO IMÓVEL",
-  "1218": "09.11 - SEM RETORNO",
-  "1220": "09.12 - OUTROS MOTIVOS",
-  "1222": "09.2 - FAZER DISTRATO",
-  "1224": "09.3 - FECHOU COM OUTRO CORRESPONDENTE",
-  "1226": "09.4 - VENDEU ÁGIO",
-  "1228": "09.5 - PARCELA DE FINANCIAMENTO MAIOR DO QUE DA CONSTRUTORA",
-  "1230": "09.6 - ESPERAR HABITE-SE",
-  "1232": "09.7 - RENDA ESTRANGEIRA",
-  "1234": "9.8 - RENDA NÃO COMPORTA",
-  "1236": "09.9 - NÃO QUER FINANCIAR COM O BRB",
-};
 
 const PIPE_PHASE_BY_KEY = PIPE_STAGE_CONFIG.reduce((acc, item) => {
   if (!acc[item.phaseKey]) acc[item.phaseKey] = item;
@@ -84,7 +57,7 @@ function getDisplayValue(value) {
 function resolveEtapaLabel(value) {
   const normalized = String(value || "").trim();
   if (!normalized) return "";
-  return formatEtapaDisplayLabel(ETAPA_LABEL_BY_ID[normalized] || normalized);
+  return resolveEtapaDisplayLabel(normalized);
 }
 
 function getEtapaValue(deal) {

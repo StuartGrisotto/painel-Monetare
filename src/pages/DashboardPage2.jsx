@@ -10,6 +10,7 @@ import { kpiCards, monthlyRevenue, saleReport, recentActivities,
   rentalApplications,emAndamentoGauge,descartePorMotivo, 
   unidadesFinalizacao,pipeOperacional 
 } from "../data/mockData";
+import arteSquareHomeImg from "../assets/Imagens/ARTE SQUARE HOME.jpg";
 import bgreatNovaSuicaImg from "../assets/Imagens/bgreate_nova_suica.jpeg";
 import bosqueDosBuritisImg from "../assets/Imagens/BOSQUE DOS BURITIS.png";
 import casa35Img from "../assets/Imagens/CASA 35.png";
@@ -34,7 +35,7 @@ import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useEmpreendimento } from "../hooks/useEmpreendimento";
 import { useUsuario } from "../hooks/useUsuario";
-import { formatEtapaDisplayLabel } from "../utils/etapaLabels";
+import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
 
 const PIPE_STAGE_CONFIG = [
   {stageId: "C26:NEW", label: "Lead" },
@@ -70,6 +71,7 @@ const BUILDING_BG_BY_BITRIX_ID = {
   "1160": metropolitanBuenoImg,
   "1154": urbanGardenImg,
   "1162": wish675Img,
+  "1250": arteSquareHomeImg,
 };
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
@@ -122,9 +124,9 @@ function getDisplayValue(value) {
   return String(value).trim();
 }
 
-function getEtapaValue(row) {
+function getEtapaValue(row, fallback = "-") {
   const etapa = getDisplayValue(row?.UF_CRM_1777404591) || getDisplayValue(row?.uF_CRM_1777404591);
-  return formatEtapaDisplayLabel(etapa, "-");
+  return resolveEtapaDisplayLabel(etapa, fallback);
 }
 
 const FUNNEL_STAGE_CONFIG = [
@@ -140,14 +142,10 @@ const FUNNEL_STAGE_CONFIG = [
   { key: "UC_B7JG7I", label: "Assinatura" },
   { key: "UC_PZ1IF9", label: "Registro" },
   { key: "UC_9NOKGC", label: "Liberação de recurso" },
-  { key: "UC_B7JG7I", label: "Assinatura"},
 ];
 
 const FUNNEL_STAGE_LABEL_BY_ID = FUNNEL_STAGE_CONFIG.reduce((acc, item) => {
   acc[item.key] = item.label;
-  if (!String(item.key).startsWith("C26:")) {
-    acc[`C26:${item.key}`] = item.label;
-  }
   return acc;
 }, {});
 
@@ -158,8 +156,7 @@ function getDealStageId(deal) {
 function resolveFunnelStageLabel(stageId) {
   const normalized = String(stageId || "").trim();
   if (!normalized) return null;
-  const prefixed = normalized.startsWith("C26:") ? normalized : `C26:${normalized}`;
-  return FUNNEL_STAGE_LABEL_BY_ID[normalized] || FUNNEL_STAGE_LABEL_BY_ID[prefixed] || null;
+  return FUNNEL_STAGE_LABEL_BY_ID[normalized] || null;
 }
 
 function resolveBankLabel(value) {
@@ -382,7 +379,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
         <span
           onClick={handleValueCommand}
           title={hasRows ? "Clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
-          style={{ fontSize: 20, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
+          style={{ fontSize: 20, fontWeight: 700, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
         >
           {value}
         </span>
@@ -467,7 +464,6 @@ function FunnelChart({ data, rows = [], loading = false }) {
           const g        = Math.round(58  + 154 * t);
           const b        = Math.round(93  + 139 * t);
           const color    = `rgb(${r},${g},${b})`;
-          const textColor = t > 0.5 ? "#003a5d" : "white";
           const leftClip  = ((topW - botW) / 2 / topW) * 100;
           const rightClip = 100 - leftClip;
 
@@ -490,9 +486,10 @@ function FunnelChart({ data, rows = [], loading = false }) {
               onMouseLeave={e => e.currentTarget.style.filter = "none"}
             >
               <span style={{
-                fontSize: 11, fontWeight: 600, color: textColor,
+                fontSize: 11, fontWeight: 600, color: "#FFFFFF",
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
+                textShadow: "0 1px 2px rgba(0,0,0,0.25)",
               }}>
                   {item.fase} - {fmt(item.total)} | {item.qty}
               </span>
@@ -699,6 +696,78 @@ function PipeTooltip({ active, payload }) {
   );
 }
 
+function PipeXAxisTick({ x, y, payload, data }) {
+  const item = (data || []).find((entry) => entry.key === payload?.value);
+  const label = getShortPipeLabel(item?.label || payload?.value);
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text
+        x={0}
+        y={0}
+        dy={12}
+        textAnchor="end"
+        transform="rotate(-35)"
+        fill="var(--color-text-tertiary, #94a3b8)"
+        fontSize={11}
+        fontWeight={500}
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+function PipeClickZones({ data, xAxisMap, offset, onSelect }) {
+  const xAxis = Object.values(xAxisMap || {})[0];
+  const ticks = xAxis?.ticks || [];
+  const scale = xAxis?.scale;
+  const scaleBandWidth = typeof scale?.bandwidth === "function" ? Number(scale.bandwidth()) : 0;
+  const tickGap =
+    ticks.length > 1
+      ? Math.abs(Number(ticks[1]?.coordinate) - Number(ticks[0]?.coordinate))
+      : 0;
+  const bandWidth = scaleBandWidth || Number(xAxis?.bandSize) || tickGap || 32;
+  const chartTop = Number(offset?.top || 0);
+  const chartHeight = Number(offset?.height || 0);
+
+  if (!data?.length || !chartHeight) return null;
+
+  const tickByValue = ticks.reduce((acc, tick) => {
+    acc[tick.value] = tick;
+    return acc;
+  }, {});
+
+  const getItemCenterX = (item, index) => {
+    const tick = tickByValue[item?.key] || ticks[index];
+    const scaledX = typeof scale === "function" ? Number(scale(item?.key)) + bandWidth / 2 : NaN;
+    const tickX = Number(tick?.coordinate);
+    return Number.isFinite(scaledX) ? scaledX : tickX;
+  };
+
+  return (
+    <g>
+      {data.map((item, index) => {
+        const centerX = getItemCenterX(item, index);
+        if (!Number.isFinite(centerX)) return null;
+
+        return (
+          <rect
+            key={item.key}
+            x={centerX - bandWidth / 2}
+            y={chartTop}
+            width={bandWidth}
+            height={chartHeight}
+            fill="transparent"
+            style={{ cursor: "pointer" }}
+            onClick={() => onSelect(item)}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
 function PipePhaseSeparators({ data, xAxisMap, offset }) {
   const xAxis = Object.values(xAxisMap || {})[0];
   const ticks = xAxis?.ticks || [];
@@ -713,24 +782,65 @@ function PipePhaseSeparators({ data, xAxisMap, offset }) {
     acc[tick.value] = tick;
     return acc;
   }, {});
+  const getItemX = (item, index) => {
+    const tick = tickByValue[item?.key] || ticks[index];
+    const scaledX = typeof scale === "function" ? Number(scale(item?.key)) + bandWidth / 2 : NaN;
+    const tickX = Number(tick?.coordinate);
+    return Number.isFinite(scaledX) ? scaledX : tickX;
+  };
 
   const separators = [];
   for (let index = 0; index < data.length - 1; index += 1) {
     if (data[index]?.phaseKey === data[index + 1]?.phaseKey) continue;
 
-    const currentTick = tickByValue[data[index]?.key] || ticks[index];
-    const nextTick = tickByValue[data[index + 1]?.key] || ticks[index + 1];
-    const scaledCurrentX = typeof scale === "function" ? Number(scale(data[index]?.key)) + bandWidth / 2 : NaN;
-    const scaledNextX = typeof scale === "function" ? Number(scale(data[index + 1]?.key)) + bandWidth / 2 : NaN;
-    const currentX = Number.isFinite(scaledCurrentX) ? scaledCurrentX : Number(currentTick?.coordinate);
-    const nextX = Number.isFinite(scaledNextX) ? scaledNextX : Number(nextTick?.coordinate);
+    const currentX = getItemX(data[index], index);
+    const nextX = getItemX(data[index + 1], index + 1);
 
     if (!Number.isFinite(currentX) || !Number.isFinite(nextX)) continue;
     separators.push((currentX + nextX) / 2);
   }
 
+  const headers = [];
+  let groupStart = 0;
+  for (let index = 0; index <= data.length; index += 1) {
+    const isEnd = index === data.length || data[index]?.phaseKey !== data[groupStart]?.phaseKey;
+    if (!isEnd) continue;
+
+    const groupItems = data.slice(groupStart, index);
+    const phaseKey = groupItems[0]?.phaseKey;
+    if (phaseKey === "ENTREVISTA" || phaseKey === "STANDBY") {
+      const xs = groupItems
+        .map((item, itemIndex) => getItemX(item, groupStart + itemIndex))
+        .filter(Number.isFinite);
+      const totalQty = groupItems.reduce((sum, item) => sum + Number(item?.qty || 0), 0);
+
+      if (xs.length) {
+        headers.push({
+          key: phaseKey,
+          x: (Math.min(...xs) + Math.max(...xs)) / 2,
+          label: `${groupItems[0]?.phaseLabel || phaseKey}: ${totalQty.toLocaleString("pt-BR")}`,
+        });
+      }
+    }
+
+    groupStart = index;
+  }
+
   return (
     <g>
+      {headers.map((header) => (
+        <text
+          key={header.key}
+          x={header.x}
+          y={chartTop + 12}
+          textAnchor="middle"
+          fill="var(--text-primary, #0f172a)"
+          fontSize={11}
+          fontWeight={800}
+        >
+          {header.label}
+        </text>
+      ))}
       {separators.map((x, index) => (
         <line
           key={index}
@@ -761,7 +871,12 @@ function BarraPipe({ data }) {
               id: row.id || `${selectedBar.key}-${row.title || "sem-titulo"}-${index}`,
               title: row.title || "-",
               stageLabel: selectedBar.phaseLabel || resolveStageLabel(row?.stagE_ID || ""),
-              etapa: selectedBar.phaseKey === "ENTREVISTA" || selectedBar.phaseKey === "STANDBY" ? selectedBar.label : "-",
+              etapa:
+                selectedBar.phaseKey === "ENTREVISTA" || selectedBar.phaseKey === "STANDBY"
+                  ? selectedBar.label
+                  : selectedBar.phaseKey === "DESCARTE"
+                    ? getEtapaValue(row, "Não informado")
+                    : "-",
               dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
             }))
         : [],
@@ -801,15 +916,13 @@ function BarraPipe({ data }) {
         <div>
           <div
             style={{
-              fontSize: 11,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: "var(--color-text-tertiary, var(--text-muted))",
+              fontSize: 15,
+              color: "var(--text-primary)",
               fontWeight: 700,
-              marginBottom: 4,
+              marginBottom: 16,
             }}
           >
-            PIPE POR ESTAGIO
+            PIPE Empreendimentos
           </div>
         </div>
 
@@ -830,10 +943,7 @@ function BarraPipe({ data }) {
             dataKey="key"
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 11, fill: "var(--color-text-tertiary, #94a3b8)" }}
-            tickFormatter={(key) => getShortPipeLabel(visibleData.find((item) => item.key === key)?.label || key)}
-            angle={-35}
-            textAnchor="end"
+            tick={(props) => <PipeXAxisTick {...props} data={visibleData} />}
             interval={0}
           />
           <YAxis
@@ -859,6 +969,7 @@ function BarraPipe({ data }) {
               />
             ))}
           </Bar>
+          <Customized component={(props) => <PipeClickZones {...props} data={visibleData} onSelect={handleBarCommand} />} />
           <Customized component={(props) => <PipePhaseSeparators {...props} data={visibleData} />} />
         </BarChart>
       </ResponsiveContainer>
@@ -899,6 +1010,7 @@ function BarraPipe({ data }) {
 
 function DescartePorMotivo({ data }) {
   const { total, items } = data;
+  const [selectedMotivo, setSelectedMotivo] = useState(null);
   const maxQty = Math.max(...items.map((item) => Number(item.qty || 0)), 1);
   const valorEmRisco = items.reduce((sum, item) => sum + Number(item.total || 0), 0);
   const formatMillions = (value) =>
@@ -906,13 +1018,32 @@ function DescartePorMotivo({ data }) {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     })} mi`;
+  const selectedItem = items.find((item) => item.motivo === selectedMotivo);
+  const selectedRows = useMemo(
+    () =>
+      selectedItem
+        ? [...(selectedItem.rows || [])]
+            .sort((a, b) => (a?.title || "").localeCompare(b?.title || "", "pt-BR"))
+            .map((row, index) => ({
+              id: row.id || `${selectedItem.motivo}-${row.title || "sem-titulo"}-${index}`,
+              title: row.title || "-",
+              motivo: selectedItem.motivo,
+              dateValue: formatDealDate(getFieldValue(row, ["datE_MODIFY", "datE_CREATE"])),
+            }))
+        : [],
+    [selectedItem]
+  );
+  const handleMotivoClick = (item) => {
+    if (Number(item?.qty || 0) <= 0) return;
+    setSelectedMotivo((prev) => (prev === item.motivo ? null : item.motivo));
+  };
 
   return (
     <Card style={{ flex: 1, height: 520, maxHeight: 520, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 14, flexShrink: 0 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)", fontWeight: 700 }}>
-            DESCARTE POR MOTIVO
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--text-primary)" }}>
+            Descarte por Motivo
           </div>
         </div>
 
@@ -934,9 +1065,11 @@ function DescartePorMotivo({ data }) {
           return (
             <div
               key={item.motivo}
+              onClick={() => handleMotivoClick(item)}
+              title="Clique para abrir/fechar a planilha"
               onMouseEnter={(event) => { event.currentTarget.style.background = "var(--surface-2)"; }}
-              onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
-              style={{ display: "grid", gridTemplateColumns: "minmax(120px, 1.15fr) minmax(90px, 1fr) 52px 78px", alignItems: "center", gap: 10, borderRadius: 8, padding: "4px 8px", transition: "background 0.15s ease" }}
+              onMouseLeave={(event) => { event.currentTarget.style.background = selectedMotivo === item.motivo ? "var(--surface-2)" : "transparent"; }}
+              style={{ display: "grid", gridTemplateColumns: "minmax(120px, 1.15fr) minmax(90px, 1fr) 52px 78px", alignItems: "center", gap: 10, borderRadius: 8, padding: "4px 8px", transition: "background 0.15s ease", cursor: "pointer", background: selectedMotivo === item.motivo ? "var(--surface-2)" : "transparent" }}
             >
               <span title={item.motivo} style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {item.motivo}
@@ -956,6 +1089,34 @@ function DescartePorMotivo({ data }) {
           </div>
         )}
       </div>
+
+      {selectedItem && selectedRows.length > 0 && (
+        <div style={{ marginTop: 10, border: "1px solid var(--border-light)", borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>
+          <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--border-light)", fontSize: 11, fontWeight: 700, color: "var(--text-secondary)" }}>
+            Motivo: {selectedItem.motivo}
+          </div>
+          <div style={{ maxHeight: 150, overflowY: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc" }}>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Title</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Motivo</th>
+                  <th style={{ textAlign: "left", padding: "7px 10px", fontSize: 10, color: "var(--text-muted)", fontWeight: 700 }}>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selectedRows.map((row) => (
+                  <tr key={row.id} style={{ borderTop: "1px solid var(--border-light)" }}>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-primary)" }}>{row.title}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.motivo}</td>
+                    <td style={{ padding: "8px 10px", fontSize: 11, color: "var(--text-secondary)" }}>{row.dateValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

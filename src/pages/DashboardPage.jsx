@@ -32,7 +32,7 @@ import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useEmpreendimento } from "../hooks/useEmpreendimento";
 import { useUsuario } from "../hooks/useUsuario";
-import { formatEtapaDisplayLabel } from "../utils/etapaLabels";
+import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
 
 const PIPE_STAGE_CONFIG = [
   { stageId: "C26:NEW", label: "Lead" },
@@ -115,7 +115,7 @@ function getDisplayValue(value) {
 
 function getEtapaValue(row) {
   const etapa = getDisplayValue(row?.UF_CRM_1777404591) || getDisplayValue(row?.uF_CRM_1777404591);
-  return formatEtapaDisplayLabel(etapa, "-");
+  return resolveEtapaDisplayLabel(etapa, "-");
 }
 
 const FUNNEL_STAGE_CONFIG = [
@@ -336,7 +336,7 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
         <span
           onClick={handleValueCommand}
           title={hasRows ? "Segure Ctrl e clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
-          style={{ fontSize: 20, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
+          style={{ fontSize: 20, fontWeight: 700, color: "#000", cursor: loading || !hasRows ? "default" : "pointer", userSelect: "none" }}
         >
           {value}
         </span>
@@ -423,7 +423,6 @@ function FunnelChart({ data, rows = [], loading = false }) {
           const g        = Math.round(58  + 154 * t);
           const b        = Math.round(93  + 139 * t);
           const color    = `rgb(${r},${g},${b})`;
-          const textColor = t > 0.5 ? "#003a5d" : "white";
           const leftClip  = ((topW - botW) / 2 / topW) * 100;
           const rightClip = 100 - leftClip;
 
@@ -446,9 +445,10 @@ function FunnelChart({ data, rows = [], loading = false }) {
               onMouseLeave={e => e.currentTarget.style.filter = "none"}
             >
               <span style={{
-                fontSize: 11, fontWeight: 600, color: textColor,
+                fontSize: 11, fontWeight: 600, color: "#FFFFFF",
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 maxWidth: "90%", userSelect: "none",
+                textShadow: "0 1px 2px rgba(0,0,0,0.25)",
               }}>
                 {item.fase} - {fmt(item.total)} | {item.qty}
               </span>
@@ -629,7 +629,7 @@ function BarraPipe({ data }) {
 
   return (
     <Card style={{ flex: 2 }}>
-      <SectionHeader title="PIPE por Estágio" />
+      <SectionHeader title="PIPE Empreendimentos" />
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={visibleData} barSize={28} margin={{ top: 4, right: 8, left: 0, bottom: 60 }}>
           <XAxis
