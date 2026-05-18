@@ -1,9 +1,10 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useSidebar } from "./SidebarContext";
 import { useAuth } from "../../features/auth/AuthContext";
 import { getInitials, getUserProfile } from "../../features/auth/userProfile";
 import { useUsuario } from "../../hooks/useUsuario";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import simboloAzul from "../../assets/Imagens/Simbolo-Azul.svg";
 
 const NAV_SECTIONS = [
@@ -18,13 +19,15 @@ const NAV_SECTIONS = [
 ];
 
 export default function Sidebar() {
-  const { collapsed, toggle } = useSidebar();
+  const { collapsed, toggle, mobileOpen, closeMobile } = useSidebar();
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const { currentUser, signOut } = useAuth();
   const { usuario } = useUsuario();
   const [, setProfileVersion] = useState(0);
 
-  const w = collapsed ? "64px" : "228px";
+  const expanded = isMobile || !collapsed;
+  const w = isMobile ? "228px" : collapsed ? "64px" : "228px";
   const email = currentUser?.email ?? "";
   const profile = getUserProfile(currentUser);
   const fullName = profile.fullName || "Usuario";
@@ -55,30 +58,37 @@ export default function Sidebar() {
     try {
       await signOut();
     } finally {
+      closeMobile?.();
       navigate("/login", { replace: true });
     }
   }
 
   function handleNavItemClick() {
+    if (isMobile) {
+      closeMobile();
+      return;
+    }
     if (!collapsed) toggle();
   }
 
-  return (
+  const sidebar = (
     <aside
       style={{
         width: w,
         background: "white",
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh / var(--ui-scale, 1))",
+        height: isMobile ? "100dvh" : "calc(100vh / var(--ui-scale, 1))",
         position: "fixed",
         left: 0,
         top: 0,
         borderRight: "1px solid var(--border-light)",
-        zIndex: 100,
+        zIndex: isMobile ? 110 : 100,
         overflowX: "hidden",
-        overflowY: collapsed ? "hidden" : "auto",
-        transition: "width 0.22s cubic-bezier(.4,0,.2,1)",
+        overflowY: expanded ? "auto" : "hidden",
+        transform: isMobile && !mobileOpen ? "translateX(-100%)" : "translateX(0)",
+        transition: isMobile ? "transform 0.22s cubic-bezier(.4,0,.2,1)" : "width 0.22s cubic-bezier(.4,0,.2,1)",
+        boxShadow: isMobile && mobileOpen ? "0 18px 48px rgba(15,23,42,0.24)" : "none",
       }}
     >
       <div
@@ -86,14 +96,14 @@ export default function Sidebar() {
           height: "var(--topbar-height)",
           display: "flex",
           alignItems: "center",
-          justifyContent: collapsed ? "center" : "space-between",
-          padding: collapsed ? "0" : "0 14px 0 16px",
+          justifyContent: expanded ? "space-between" : "center",
+          padding: expanded ? "0 14px 0 16px" : "0",
           borderBottom: "1px solid var(--border-light)",
           flexShrink: 0,
           gap: 8,
         }}
       >
-        {!collapsed && (
+        {expanded && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
             <LogoIcon />
             <span style={{ fontWeight: 700, fontSize: 17, color: "var(--text-primary)", whiteSpace: "nowrap" }}>
@@ -103,8 +113,8 @@ export default function Sidebar() {
         )}
 
         <button
-          onClick={toggle}
-          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          onClick={isMobile ? closeMobile : toggle}
+          title={isMobile ? "Fechar menu" : collapsed ? "Expandir menu" : "Recolher menu"}
           style={{
             background: "none",
             border: "none",
@@ -122,14 +132,14 @@ export default function Sidebar() {
           onMouseEnter={(e) => (e.currentTarget.style.background = "var(--surface-2)")}
           onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
         >
-          <HamburgerIcon collapsed={collapsed} />
+          <HamburgerIcon collapsed={!expanded} />
         </button>
       </div>
 
       <div style={{ flex: 1, padding: "8px 0", overflowY: "auto", overflowX: "hidden" }}>
         {navSections.map((section) => (
           <div key={section.label}>
-            {!collapsed ? (
+            {expanded ? (
               <div
                 style={{
                   padding: "12px 16px 4px",
@@ -153,13 +163,13 @@ export default function Sidebar() {
                 to={item.path}
                 end={item.path === "/"}
                 onClick={handleNavItemClick}
-                title={collapsed ? item.label : undefined}
+                title={expanded ? undefined : item.label}
                 style={({ isActive }) => ({
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: collapsed ? "center" : "flex-start",
-                  gap: collapsed ? 0 : 10,
-                  padding: collapsed ? "10px 0" : "9px 12px",
+                  justifyContent: expanded ? "flex-start" : "center",
+                  gap: expanded ? 10 : 0,
+                  padding: expanded ? "9px 12px" : "10px 0",
                   margin: "1px 8px",
                   borderRadius: 8,
                   color: isActive ? "var(--blue)" : "var(--text-secondary)",
@@ -175,7 +185,7 @@ export default function Sidebar() {
                 <span
                   style={{
                     fontSize: 12,
-                    width: collapsed ? "auto" : 18,
+                    width: expanded ? 18 : "auto",
                     textAlign: "center",
                     flexShrink: 0,
                     lineHeight: 1,
@@ -184,7 +194,7 @@ export default function Sidebar() {
                   {item.icon}
                 </span>
 
-                {!collapsed && (
+                {expanded && (
                   <>
                     <span style={{ flex: 1, whiteSpace: "nowrap" }}>{item.label}</span>
                     {item.badge && (
@@ -204,7 +214,7 @@ export default function Sidebar() {
                   </>
                 )}
 
-                {collapsed && item.badge && (
+                {!expanded && item.badge && (
                   <span
                     style={{
                       position: "absolute",
@@ -225,13 +235,17 @@ export default function Sidebar() {
 
       <div
         style={{
-          padding: collapsed ? "12px 0" : "12px 14px",
+          padding: expanded ? "12px 14px" : "12px 0",
           borderTop: "1px solid var(--border-light)",
+          background: "white",
           display: "flex",
           alignItems: "center",
-          justifyContent: collapsed ? "center" : "flex-start",
+          justifyContent: expanded ? "flex-start" : "center",
           gap: 10,
           flexShrink: 0,
+          marginTop: "auto",
+          position: isMobile ? "sticky" : "static",
+          bottom: 0,
         }}
       >
         <div
@@ -252,7 +266,7 @@ export default function Sidebar() {
           {initials}
         </div>
 
-        {!collapsed && (
+        {expanded && (
           <>
             <div style={{ overflow: "hidden", flex: 1 }}>
               <div
@@ -296,6 +310,23 @@ export default function Sidebar() {
         )}
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      {isMobile && mobileOpen && (
+        <div
+          onClick={closeMobile}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15,23,42,0.32)",
+            zIndex: 109,
+          }}
+        />
+      )}
+      {sidebar}
+    </>
   );
 }
 

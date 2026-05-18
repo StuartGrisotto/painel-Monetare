@@ -1,5 +1,6 @@
 ﻿import { Card, SectionHeader } from "../shared";
 import { ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Line, LabelList } from "recharts";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 const moneyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const compactNumber = new Intl.NumberFormat("pt-BR", {
@@ -67,6 +68,9 @@ export default function RankingEmpreendimentosCard({
   height = 300,
   showProposalCountLine = true,
 }) {
+  const isMobile = useIsMobile();
+  const chartHeight = isMobile ? 240 : height;
+  const cardStyle = isMobile ? { minWidth: 0, width: "100%" } : { minWidth: 600 };
   const chartData = Array.isArray(dataset)
     ? dataset.map((item) => ({
         ...item,
@@ -77,7 +81,7 @@ export default function RankingEmpreendimentosCard({
 
   if (!chartData.length) {
     return (
-      <Card style={{ minWidth: 600 }} padding="20px 20px 14px">
+      <Card style={cardStyle} padding={isMobile ? "16px" : "20px 20px 14px"}>
         <SectionHeader title="Ranking por Empreendimento" />
         <div style={{ padding: "30px 8px 24px", color: "var(--text-muted)", fontSize: 13 }}>
           Sem dados de empreendimento para exibir no momento.
@@ -87,11 +91,11 @@ export default function RankingEmpreendimentosCard({
   }
 
   return (
-    <Card style={{ minWidth: 600 }} padding="20px 20px 14px">
+    <Card style={cardStyle} padding={isMobile ? "16px" : "20px 20px 14px"}>
       <SectionHeader title="Ranking por Empreendimento" />
-      <div style={{ height, marginTop: 2 }}>
+      <div style={{ height: chartHeight, marginTop: 2 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={chartData} margin={{ top: 24, right: 18, left: 8, bottom: 12 }} barCategoryGap="30%">
+          <ComposedChart data={chartData} margin={{ top: 24, right: isMobile ? 4 : 18, left: isMobile ? -16 : 8, bottom: 12 }} barCategoryGap="30%">
             <XAxis dataKey="name" tick={false} axisLine={{ stroke: "rgba(2,6,23,0.45)" }} tickLine={{ stroke: "rgba(2,6,23,0.45)" }} interval={0} />
             <YAxis
               tick={{ fill: "rgba(2,6,23,0.75)", fontSize: 12, fontWeight: 500 }}
@@ -119,7 +123,7 @@ export default function RankingEmpreendimentosCard({
                 );
               }}
             />
-            <Bar dataKey="value" fill="#003a5d" barSize={84} isAnimationActive={false} radius={[8, 8, 0, 0]}>
+            <Bar dataKey="value" fill="#003a5d" barSize={isMobile ? 30 : 84} isAnimationActive={false} radius={[8, 8, 0, 0]}>
               <LabelList dataKey="name" content={RankingEmpreendimentoVerticalLabel} />
             </Bar>
             {showProposalCountLine ? (

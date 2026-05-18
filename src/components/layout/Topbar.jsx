@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useSidebar } from "./SidebarContext";
 import { useEmpreendimento } from "../../hooks/useEmpreendimento";
 import { useUsuario } from "../../hooks/useUsuario";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 const PAGE_TITLES = {
   "/dashboard-1":  "Dashboard Geral",
@@ -23,7 +24,8 @@ const PAGE_TITLES = {
 
 export default function Topbar() {
   const location = useLocation();
-  const { collapsed } = useSidebar();
+  const { collapsed, openMobile } = useSidebar();
+  const isMobile = useIsMobile();
   const [search, setSearch] = useState("");
   const { usuario } = useUsuario();
   const userBitrixId = usuario?.idBitrix ?? usuario?.ID_Bitrix ?? null;
@@ -37,7 +39,7 @@ export default function Topbar() {
     return PAGE_TITLES[location.pathname] || "Monetare";
   }, [location.pathname, empreendimentoName]);
 
-  const leftOffset = collapsed ? "64px" : "228px";
+  const leftOffset = isMobile ? "0px" : collapsed ? "64px" : "228px";
 
   return (
     <header style={{
@@ -50,11 +52,45 @@ export default function Topbar() {
       background: "white",
       borderBottom: "1px solid var(--border-light)",
       display: "flex", alignItems: "center",
-      padding: "0 24px", gap: 16,
+      padding: isMobile ? "0 16px" : "0 24px", gap: isMobile ? 12 : 16,
       zIndex: 99,
     }}>
+      {isMobile && (
+        <button
+          onClick={openMobile}
+          title="Abrir menu"
+          style={{
+            width: 40,
+            height: 40,
+            border: "none",
+            background: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            borderRadius: 8,
+            flexShrink: 0,
+          }}
+        >
+          <span style={{ display: "flex", flexDirection: "column", gap: 5, width: 24 }}>
+            {[24, 18, 24].map((w, index) => (
+              <span
+                key={index}
+                style={{
+                  width: w,
+                  height: 2.5,
+                  borderRadius: 3,
+                  background: "var(--text-secondary)",
+                  display: "block",
+                }}
+              />
+            ))}
+          </span>
+        </button>
+      )}
+
       {/* Page title (mobile) */}
-      <h1 style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap" }}>
+      <h1 style={{ fontSize: isMobile ? 18 : 15, fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {title}
       </h1>
 

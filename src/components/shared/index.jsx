@@ -96,7 +96,7 @@ export function EmptyState({ icon = "ðŸ“­", title, subtitle }) {
 // â”€â”€ Page Wrapper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function PageWrapper({ children }) {
   return (
-    <div style={{
+    <div className="page-wrapper" style={{
       padding: "20px 24px",
       animation: "fadeSlide 0.2s ease",
     }}>
@@ -104,6 +104,11 @@ export function PageWrapper({ children }) {
         @keyframes fadeSlide {
           from { opacity: 0; transform: translateY(6px); }
           to   { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 768px) {
+          .page-wrapper {
+            padding: 12px !important;
+          }
         }
       `}</style>
       {children}

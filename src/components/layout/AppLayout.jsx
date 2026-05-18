@@ -2,11 +2,13 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { SidebarProvider, useSidebar } from "./SidebarContext";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 function Layout() {
   const { collapsed } = useSidebar();
+  const isMobile = useIsMobile();
   const location = useLocation();
-  const sideW = collapsed ? "64px" : "228px";
+  const sideW = isMobile ? "0px" : collapsed ? "64px" : "228px";
   const hideTopbar = location.pathname === "/settings";
 
   return (

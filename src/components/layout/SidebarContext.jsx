@@ -3,12 +3,15 @@ import { createContext, useContext, useState } from "react";
 const SidebarContext = createContext(null);
 
 export function SidebarProvider({ children }) {
-  // começa recolhido por padrão
   const [collapsed, setCollapsed] = useState(true);
-  const toggle = () => setCollapsed(v => !v);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const toggle = () => setCollapsed((value) => !value);
+  const openMobile = () => setMobileOpen(true);
+  const closeMobile = () => setMobileOpen(false);
 
   return (
-    <SidebarContext.Provider value={{ collapsed, toggle }}>
+    <SidebarContext.Provider value={{ collapsed, toggle, mobileOpen, openMobile, closeMobile }}>
       {children}
     </SidebarContext.Provider>
   );

@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { Card } from "../shared";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import {
   loadGoogleMapsJsApi,
   getBrazilStatesGeoJsonUrl,
@@ -10,6 +11,7 @@ import {
 const DEFAULT_MAP_ID = "DEMO_MAP_ID";
 
 export default function GoogleGoiasMapCard({ apiKey, mapId = DEFAULT_MAP_ID, markers = [] }) {
+  const isMobile = useIsMobile();
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -173,8 +175,8 @@ export default function GoogleGoiasMapCard({ apiKey, mapId = DEFAULT_MAP_ID, mar
   }, [markers, mapReady, hasValidMapId]);
 
   return (
-    <Card style={{ minHeight: 560, padding: 0, overflow: "hidden", border: "1px solid rgba(2,6,23,0.06)" }}>
-      <div style={{ position: "relative", height: 550, width: "100%" }}>
+    <Card style={{ minHeight: isMobile ? 360 : 560, padding: 0, overflow: "hidden", border: "1px solid rgba(2,6,23,0.06)" }}>
+      <div style={{ position: "relative", height: isMobile ? 360 : 550, width: "100%" }}>
         <div ref={mapDivRef} style={{ width: "100%", height: "100%" }} />
         {!mapReady && (
           <div

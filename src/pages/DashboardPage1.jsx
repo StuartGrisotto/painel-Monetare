@@ -21,6 +21,7 @@ import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
 import { useGraficoDescarte } from "../hooks/useGraficoDescarte";
 import { useTabelaClientes } from "../hooks/useTabelaClientes";
 import { useRankingEmpreendimentosDataset } from "../hooks/useRankingEmpreendimentosDataset";
+import { useIsMobile } from "../hooks/useIsMobile";
 import RankingEmpreendimentosCard from "../components/dashboard/RankingEmpreendimentosCard";
 import GoogleGoiasMapCard from "../components/dashboard/GoogleGoiasMapCard";
 import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
@@ -798,6 +799,7 @@ function FunnelChart({ data, rows = [], loading = false }) {
 }
 
 function DonutBancos({ data, rows = [], loading = false }) {
+  const isMobile = useIsMobile();
   const [active, setActive] = useState(null);
   const [selectedBank, setSelectedBank] = useState(null);
   const total = data.reduce((s, d) => s + d.qty, 0);
@@ -824,17 +826,17 @@ function DonutBancos({ data, rows = [], loading = false }) {
   };
 
   return (
-    <Card>
+    <Card style={{ flex: "1 1 320px", minWidth: 0 }}>
       <SectionHeader title="Distribuicao por Banco" />
-      <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", alignItems: isMobile ? "stretch" : "center", gap: isMobile ? 14 : 24 }}>
 
         {/* Donut */}
-        <div style={{ position: "relative", flexShrink: 0 }}>
-          <PieChart width={180} height={180}>
+        <div style={{ position: "relative", flexShrink: 0, alignSelf: "center" }}>
+          <PieChart width={isMobile ? 160 : 180} height={isMobile ? 160 : 180}>
             <Pie
               data={data}
-              cx={90} cy={90}
-              innerRadius={54} outerRadius={80}
+              cx={isMobile ? 80 : 90} cy={isMobile ? 80 : 90}
+              innerRadius={isMobile ? 48 : 54} outerRadius={isMobile ? 70 : 80}
               dataKey="value"
               paddingAngle={2}
               onMouseEnter={(_, i) => setActive(data[i])}
@@ -1127,6 +1129,7 @@ function LeadPhaseSeparators({ data, xAxisMap, offset }) {
 }
 
 function BarraPipe({ data }) {
+  const isMobile = useIsMobile();
   const [selectedBarKey, setSelectedBarKey] = useState(null);
   const visibleData = (data || []).filter((item) => Number(item?.qty) > 0);
   const selectedBar = visibleData.find((item) => item.key === selectedBarKey);
@@ -1161,6 +1164,8 @@ function BarraPipe({ data }) {
       padding="20px 24px"
       style={{
         flex: 2,
+        minWidth: 0,
+        width: "100%",
         marginBottom: 0,
         border: "0.5px solid var(--color-border-tertiary, var(--border))",
         borderRadius: "var(--border-radius-lg, var(--radius-lg))",
@@ -1204,8 +1209,8 @@ function BarraPipe({ data }) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={286}>
-        <BarChart data={visibleData} barSize={32} margin={{ top: 6, right: 8, left: 0, bottom: 72 }}>
+      <ResponsiveContainer width="100%" height={isMobile ? 250 : 286}>
+        <BarChart data={visibleData} barSize={isMobile ? 22 : 32} margin={{ top: 6, right: isMobile ? 0 : 8, left: isMobile ? -18 : 0, bottom: isMobile ? 64 : 72 }}>
           <CartesianGrid vertical={false} stroke="var(--color-border-tertiary, #e2e8f0)" strokeWidth={0.5} />
           <XAxis
             dataKey="key"
@@ -1277,6 +1282,7 @@ function BarraPipe({ data }) {
 
 
 function DescartePorMotivo({ data }) {
+  const isMobile = useIsMobile();
   const { total, items } = data;
   const [selectedMotivo, setSelectedMotivo] = useState(null);
   const maxQty = Math.max(...items.map((item) => Number(item.qty || 0)), 1);
@@ -1307,15 +1313,15 @@ function DescartePorMotivo({ data }) {
   };
 
   return (
-    <Card style={{ flex: 1, height: 520, maxHeight: 520, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 14, flexShrink: 0 }}>
+    <Card style={{ flex: 1, minWidth: 0, height: isMobile ? "auto" : 520, maxHeight: isMobile ? "none" : 520, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", justifyContent: "space-between", alignItems: isMobile ? "stretch" : "flex-start", gap: 14, marginBottom: 14, flexShrink: 0 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16, color: "var(--text-primary)" }}>
             Descarte por Motivo
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, minWidth: 220 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, minWidth: 0 }}>
           <div style={{ background: "var(--surface-2)", borderRadius: 8, padding: "8px 10px" }}>
             <div style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 700, textTransform: "uppercase" }}>Total descartado</div>
             <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 800 }}>{total.toLocaleString("pt-BR")} propostas</div>
@@ -1337,7 +1343,7 @@ function DescartePorMotivo({ data }) {
               title="Clique para abrir/fechar a planilha"
               onMouseEnter={(event) => { event.currentTarget.style.background = "var(--surface-2)"; }}
               onMouseLeave={(event) => { event.currentTarget.style.background = selectedMotivo === item.motivo ? "var(--surface-2)" : "transparent"; }}
-              style={{ display: "grid", gridTemplateColumns: "minmax(120px, 1.15fr) minmax(90px, 1fr) 52px 78px", alignItems: "center", gap: 10, borderRadius: 8, padding: "4px 8px", transition: "background 0.15s ease", cursor: "pointer", background: selectedMotivo === item.motivo ? "var(--surface-2)" : "transparent" }}
+              style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) 48px 36px 62px" : "minmax(120px, 1.15fr) minmax(90px, 1fr) 52px 78px", alignItems: "center", gap: isMobile ? 6 : 10, borderRadius: 8, padding: "4px 8px", transition: "background 0.15s ease", cursor: "pointer", background: selectedMotivo === item.motivo ? "var(--surface-2)" : "transparent" }}
             >
               <span title={item.motivo} style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {item.motivo}
@@ -1414,7 +1420,7 @@ function TabelaClientes({ data, exportData, expanded, onToggleExpand, canExpand 
   };
 
   return (
-    <Card style={{ flex: 2 }}>
+    <Card style={{ flex: 2, minWidth: 0, width: "100%" }}>
       <SectionHeader
         title="Clientes"
         action={
@@ -1456,7 +1462,8 @@ function TabelaClientes({ data, exportData, expanded, onToggleExpand, canExpand 
           </div>
         }
       />
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <div style={{ overflowX: "auto", width: "100%" }}>
+      <table style={{ width: "100%", minWidth: 720, borderCollapse: "collapse" }}>
        <thead>
   <tr style={{ borderBottom: "1px solid var(--border-light)" }}>
     {["Cliente", "Valor", "Status", "Etapa", "Banco", "Ultimo Comentario"].map(h => (
@@ -1494,6 +1501,7 @@ function TabelaClientes({ data, exportData, expanded, onToggleExpand, canExpand 
   ))}
 </tbody>
       </table>
+      </div>
     </Card>
   );
 }
@@ -1507,6 +1515,7 @@ export default function DashboardPage() {
   const [periodEndDate, setPeriodEndDate] = useState("");
   const [selectedEmpreendimentoId, setSelectedEmpreendimentoId] = useState("all");
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   
  
   const { negocios, loading,error } = useNegociosGeral();
@@ -1674,7 +1683,7 @@ export default function DashboardPage() {
             Falha ao carregar dashboard: {error.message || "erro desconhecido"}
           </div>
         </Card>
-      )}      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+      )}      <div style={{ display: "flex", alignItems: isMobile ? "stretch" : "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
         <input
           type="date"
           value={periodStartDate}
@@ -1682,7 +1691,8 @@ export default function DashboardPage() {
           max={createDateBounds?.max || undefined}
           onChange={(e) => setPeriodStartDate(e.target.value)}
           style={{
-            minWidth: 230,
+            minWidth: isMobile ? 0 : 230,
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1700,7 +1710,8 @@ export default function DashboardPage() {
           max={createDateBounds?.max || undefined}
           onChange={(e) => setPeriodEndDate(e.target.value)}
           style={{
-            minWidth: 230,
+            minWidth: isMobile ? 0 : 230,
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1713,7 +1724,8 @@ export default function DashboardPage() {
         />
         <div
           style={{
-            minWidth: 230,
+            minWidth: isMobile ? 0 : 230,
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1746,7 +1758,8 @@ export default function DashboardPage() {
         </div>
         <div
           style={{
-            minWidth: 230,
+            minWidth: isMobile ? 0 : 230,
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1779,7 +1792,8 @@ export default function DashboardPage() {
         </div>
         <div
           style={{
-            minWidth: 260,
+            minWidth: isMobile ? 0 : 260,
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1813,7 +1827,8 @@ export default function DashboardPage() {
         <button
           onClick={handleClearFilters}
           style={{
-            marginLeft: "auto",
+            marginLeft: isMobile ? 0 : "auto",
+            width: isMobile ? "100%" : undefined,
             height: 40,
             border: "1px solid #d1d5db",
             borderRadius: 12,
@@ -1830,11 +1845,11 @@ export default function DashboardPage() {
         </button>
       </div>
       {/* Promo + KPI row */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
       <RankingEmpreendimentosCard dataset={rankingEmpreendimentosDataset} showProposalCountLine />
         {/* KPI Cards */}
               
-     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, flex: 1 }}>
+     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12, flex: 1, minWidth: 0 }}>
   <KPICard
     icon={"\u{1F4B0}"}
     label="Abertura"
@@ -1885,7 +1900,7 @@ export default function DashboardPage() {
 
 
       {/* Charts row */}
-      <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 16, marginBottom: 16 }}>
         {/* Bar Chart */}
 
  {/* Donut Chart */}
@@ -1901,9 +1916,9 @@ export default function DashboardPage() {
 
 
  {/* Descarte + Finalizacoes */}
-    <div style={{ display: "flex", gap: 16, marginBottom: 16 }}>
+    <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 16, marginBottom: 16 }}>
  {/* PIPE Operacional */}
-        <div style={{ flex: 1, minWidth: 320 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <FunnelChart data={pipeOperacional} rows={negociosFiltrados} loading={loading} />
         </div>
 
@@ -1924,7 +1939,7 @@ export default function DashboardPage() {
         />
 
         {/* Table */}
-        <div style={{ display: "flex", gap: 16 }}>
+        <div style={{ display: "flex", gap: 16, minWidth: 0 }}>
           <TabelaClientes
             data={clientes}
             exportData={clientesTodos}
