@@ -173,30 +173,6 @@ function normalizeFilterKey(value) {
     .toLowerCase();
 }
 
-function parseDateFromDeal(value) {
-  if (!value) return null;
-  const parsed = new Date(String(value).trim());
-  if (Number.isNaN(parsed.getTime())) return null;
-  parsed.setHours(0, 0, 0, 0);
-  return parsed;
-}
-
-function parseDateInput(value) {
-  const text = String(value || "").trim();
-  if (!text) return null;
-  const parsed = new Date(`${text}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return null;
-  parsed.setHours(0, 0, 0, 0);
-  return parsed;
-}
-
-function formatDateInputValue(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function KPICard({
   icon,
   label,
@@ -1242,8 +1218,6 @@ export default function DashboardPage() {
   const [chartPeriod, setChartPeriod] = useState("Monthly");
   const [clientesExpanded, setClientesExpanded] = useState(false);
   const [selectedBanco, setSelectedBanco] = useState("all");
-  const [periodStartDate, setPeriodStartDate] = useState("");
-  const [periodEndDate, setPeriodEndDate] = useState("");
   const isMobile = useIsMobile();
   
  
@@ -1292,61 +1266,10 @@ export default function DashboardPage() {
     );
   }, [negocios, selectedBanco]);
 
-  const createDateBounds = useMemo(() => {
-    let minDate = null;
-    let maxDate = null;
-
-    for (const deal of negociosFiltradosPorBanco || []) {
-      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
-      if (!createdAt) continue;
-      if (!minDate || createdAt < minDate) minDate = createdAt;
-      if (!maxDate || createdAt > maxDate) maxDate = createdAt;
-    }
-
-    if (!minDate || !maxDate) return null;
-    return {
-      min: formatDateInputValue(minDate),
-      max: formatDateInputValue(maxDate),
-    };
-  }, [negociosFiltradosPorBanco]);
-
-  useEffect(() => {
-    if (!createDateBounds) {
-      setPeriodStartDate("");
-      setPeriodEndDate("");
-      return;
-    }
-
-    setPeriodStartDate((prev) => prev || createDateBounds.min);
-    setPeriodEndDate((prev) => prev || createDateBounds.max);
-  }, [createDateBounds]);
-
-  const negociosFiltrados = useMemo(() => {
-    const start = parseDateInput(periodStartDate);
-    const end = parseDateInput(periodEndDate);
-
-    if (!start && !end) return negociosFiltradosPorBanco;
-
-    let min = start;
-    let max = end;
-    if (min && max && min > max) {
-      min = end;
-      max = start;
-    }
-
-    return (negociosFiltradosPorBanco || []).filter((deal) => {
-      const createdAt = parseDateFromDeal(deal?.datE_CREATE);
-      if (!createdAt) return false;
-      if (min && createdAt < min) return false;
-      if (max && createdAt > max) return false;
-      return true;
-    });
-  }, [negociosFiltradosPorBanco, periodStartDate, periodEndDate]);
+  const negociosFiltrados = negociosFiltradosPorBanco;
 
   const handleClearFilters = () => {
     setSelectedBanco("all");
-    setPeriodStartDate(createDateBounds?.min || "");
-    setPeriodEndDate(createDateBounds?.max || "");
   };
   //cards
   const abertura = useKpiAbertura(negociosFiltrados);
@@ -1394,44 +1317,6 @@ export default function DashboardPage() {
         </Card>
       )}
       <div style={{ display: "flex", alignItems: isMobile ? "stretch" : "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-        <input
-          type="date"
-          value={periodStartDate}
-          min={createDateBounds?.min || undefined}
-          max={createDateBounds?.max || undefined}
-          onChange={(e) => setPeriodStartDate(e.target.value)}
-          style={{
-            minWidth: isMobile ? 0 : 230,
-            width: isMobile ? "100%" : undefined,
-            height: 40,
-            border: "1px solid #d1d5db",
-            borderRadius: 12,
-            background: "#ffffff",
-            padding: "0 12px",
-            fontSize: 14,
-            color: "#1f2937",
-            outline: "none",
-          }}
-        />
-        <input
-          type="date"
-          value={periodEndDate}
-          min={createDateBounds?.min || undefined}
-          max={createDateBounds?.max || undefined}
-          onChange={(e) => setPeriodEndDate(e.target.value)}
-          style={{
-            minWidth: isMobile ? 0 : 230,
-            width: isMobile ? "100%" : undefined,
-            height: 40,
-            border: "1px solid #d1d5db",
-            borderRadius: 12,
-            background: "#ffffff",
-            padding: "0 12px",
-            fontSize: 14,
-            color: "#1f2937",
-            outline: "none",
-          }}
-        />
         <div
           style={{
             minWidth: isMobile ? 0 : 230,
