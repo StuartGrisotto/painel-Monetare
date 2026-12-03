@@ -17,6 +17,7 @@ import leJardinImg from "../assets/Imagens/LE JARDIN.png";
 import lodgeImg from "../assets/Imagens/Lodge.png";
 import maestroImg from "../assets/Imagens/maestro.png";
 import metropolitanBuenoImg from "../assets/Imagens/METROPOLITAN BUENO.png";
+import reservaAltoDaGloriaImg from "../assets/Imagens/RESERVA ALTO DA GLORIA.jpg";
 import urbanGardenImg from "../assets/Imagens/URBAN GARDEN.png";
 import wish675Img from "../assets/Imagens/WISH 675.png";
 
@@ -61,6 +62,13 @@ const BUILDING_BG_BY_BITRIX_ID = {
   "1160": metropolitanBuenoImg,
   "1154": urbanGardenImg,
   "1162": wish675Img,
+  "1262": reservaAltoDaGloriaImg,
+};
+
+const EMPREENDIMENTO_FALLBACK_BY_ID = {
+  "1262": {
+    name: "RESERVA ALTO DA GLORIA",
+  },
 };
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
@@ -832,17 +840,18 @@ export default function DashboardPage() {
   const clientes = useTabelaClientes(negocios, clientesLimit);
   const canExpandClientes = (negocios?.length || 0) > 8;
   const empreendimentoCard = useMemo(() => {
+    const fallback = EMPREENDIMENTO_FALLBACK_BY_ID[bitrixIdKey] || {};
     return {
-      name: empreendimento?.name || "",
-      address: empreendimento?.address || "",
+      name: empreendimento?.name || fallback.name || "",
+      address: empreendimento?.address || fallback.address || "",
       description: "SEM DESCRIÇÃO",
-      area: empreendimento?.area || "",
-      rooms: empreendimento?.rooms || "",
-      suites: empreendimento?.suites || "",
-      garage: empreendimento?.garage || "",
-      link: empreendimento?.link || "#",
+      area: empreendimento?.area || fallback.area || "",
+      rooms: empreendimento?.rooms || fallback.rooms || "",
+      suites: empreendimento?.suites || fallback.suites || "",
+      garage: empreendimento?.garage || fallback.garage || "",
+      link: empreendimento?.link || fallback.link || "#",
     };
-  }, [empreendimento]);
+  }, [bitrixIdKey, empreendimento]);
 
   return (
     <PageWrapper>

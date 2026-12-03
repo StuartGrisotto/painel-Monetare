@@ -19,8 +19,11 @@ export function useKpiEmitido(negocios) {
     });
 
     const delta = negocios.length > 0
-      ? `${((qty / negocios.length) * 100).toFixed(1)}%`
-      : "0%";
+      ? `${((qty / negocios.length) * 100).toLocaleString("pt-BR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })}%`
+      : "0,0%";
 
     return { qty, total, formatted, delta, filtered };
   }, [negocios]);

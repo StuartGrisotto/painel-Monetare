@@ -13,6 +13,7 @@ const EMPREENDIMENTO_LABEL_BY_ID = {
   "1164": "CASA 35",
   "1166": "COPAS DO BOSQUE",
   "1250": "ARTE SQUARE HOME",
+  "1262": "RESERVA ALTO DA GLORIA",
 };
 
 function parseOpportunityValue(rawValue) {

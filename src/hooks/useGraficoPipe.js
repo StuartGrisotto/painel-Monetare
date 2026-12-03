@@ -25,6 +25,7 @@ const PIPE_PHASE_BY_KEY = PIPE_STAGE_CONFIG.reduce((acc, item) => {
 function resolvePhaseConfig(stageId) {
   const normalized = String(stageId).trim();
   if (!normalized) return null;
+  if (normalized === "NEW") return null;
   const prefixed = normalized.startsWith("C26:") ? normalized : `C26:${normalized}`;
   return PIPE_PHASE_BY_STAGE_ID[normalized] || PIPE_PHASE_BY_STAGE_ID[prefixed] || null;
 }

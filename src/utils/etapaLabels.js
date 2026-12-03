@@ -26,6 +26,7 @@ export const ETAPA_LABEL_BY_ID = {
   "1236": "09.9 - Não Quer Financiar Com o BRB",
   "1234": "9.8 - Renda Não Comporta",
   "1240": "Negócio Fechado",
+  "1258": "02.3 - Sem retorno"
 };
 
 export function stripEtapaNumberPrefix(value) {

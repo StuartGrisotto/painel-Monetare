@@ -36,8 +36,12 @@ export function useKpiEmAndamento(negocios) {
     }, 0);
 
     const percent = negocios.length > 0
-      ? Math.round((qty / negocios.length) * 100)
+      ? (qty / negocios.length) * 100
       : 0;
+    const delta = `${percent.toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })}%`;
 
     const formatted = total.toLocaleString("pt-BR", {
       style: "currency",
@@ -45,6 +49,6 @@ export function useKpiEmAndamento(negocios) {
       maximumFractionDigits: 0,
     });
 
-    return { qty, total, formatted, percent, filtered };
+    return { qty, total, formatted, percent, delta, filtered };
   }, [negocios]);
 }

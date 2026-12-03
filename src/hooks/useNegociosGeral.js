@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchNegocios } from "../services/api";
 
 const DEFAULT_EMPREENDIMENTO_IDS = [
-  1136, 1138, 1148, 1152, 1154, 1156, 1158, 1160, 1162, 1164, 1166, 1250,
+  1136, 1138, 1148, 1152, 1154, 1156, 1158, 1160, 1162, 1164, 1166, 1250, 1262,
 ];
 
 function getConfiguredIds() {

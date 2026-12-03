@@ -5,7 +5,7 @@ import {
   BarChart, ComposedChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Line, CartesianGrid, Customized,
   PieChart, Pie,LabelList ,
 } from "recharts";
-import { Card, SectionHeader, Badge, Avatar, Sparkline, PageWrapper, Select } from "../components/shared";
+import { Card, SectionHeader, Badge, Avatar, PageWrapper, Select } from "../components/shared";
 import { kpiCards, monthlyRevenue, saleReport, recentActivities, 
   rentalApplications,emAndamentoGauge,descartePorMotivo, 
   unidadesFinalizacao,pipeOperacional 
@@ -15,6 +15,7 @@ import { useKpiAbertura } from "../hooks/useKpiAbertura";
 import { useKpiEmAndamento } from "../hooks/useKpiEmAndamento";
 import { useKpiAprovado } from "../hooks/useKpiAprovado";
 import { useKpiEmitido } from "../hooks/useKpiEmitido";
+import { useKpiDescartes } from "../hooks/useKpiDescartes";
 import { useGraficoBancos } from "../hooks/useGraficoBancos";
 import { useGraficoPipe } from "../hooks/useGraficoPipe";
 import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
@@ -25,6 +26,12 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import RankingEmpreendimentosCard from "../components/dashboard/RankingEmpreendimentosCard";
 import GoogleGoiasMapCard from "../components/dashboard/GoogleGoiasMapCard";
 import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
+import { ReactComponent as QuitadoIcon } from "../assets/icons/quitado.svg";
+import { ReactComponent as EmAndamentoIcon } from "../assets/icons/em-andamento.svg";
+import { ReactComponent as AprovadoIcon } from "../assets/icons/aprovado.svg";
+import { ReactComponent as AberturaIcon } from "../assets/icons/abertura.svg";
+import { ReactComponent as DescartadosIcon } from "../assets/icons/descartados.svg";
+import { ReactComponent as EmitidoIcon } from "../assets/icons/emitido.svg";
 
 const PIPE_STAGE_CONFIG = [
   {stageId: "C26:NEW", label: "Lead" },
@@ -72,6 +79,7 @@ const EMPREENDIMENTO_LABEL_BY_ID = {
   "1164": "CASA 35",
   "1166": "COPAS DO BOSQUE",
   "1250": "ARTE SQUARE HOME",
+  "1262": "RESERVA ALTO DA GLORIA",
 };
 const GOOGLE_MAPS_API_KEY = String(
   process.env.REACT_APP_GOOGLE_MAPS_API_KEY ||
@@ -471,11 +479,11 @@ function KPICard({
   value,
   qty,
   delta,
-  up,
   rows = [],
   loading = false,
   sheetTitle = "Propostas",
   dateField = "datE_MODIFY",
+  iconBoxStyle = {},
 }) {
   const [showSheet, setShowSheet] = useState(false);
   const mappedRows = useMemo(
@@ -504,17 +512,21 @@ function KPICard({
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{icon}</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16, ...iconBoxStyle }}>{icon}</span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
         </div>
-        <span style={{
-          fontSize: 11, fontWeight: 700,
-          color: up ? "var(--green-text)" : "var(--red-text)",
-          background: up ? "var(--green-light)" : "var(--red-light)",
-          borderRadius: 20, padding: "2px 8px",
-        }}>
-          {up ? "+" : "-"} {delta}
-        </span>
+        {delta ? (
+          <span style={{
+            fontSize: 11,
+            fontWeight: 700,
+            color: "var(--text-secondary)",
+            border: "1px solid var(--border-light)",
+            borderRadius: 20,
+            padding: "2px 8px",
+          }}>
+            {delta}
+          </span>
+        ) : null}
       </div>
 
       {/* Valor principal */}
@@ -536,13 +548,12 @@ function KPICard({
       {/* Divider */}
       <div style={{ height: 1, background: "var(--border-light)", margin: "6px 0" }} />
 
-      {/* Footer: quantidade + sparkline */}
+      {/* Footer: quantidade */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <div style={{ fontSize: 8, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Quantidade</div>
           <div style={{ fontSize: 12, fontWeight: 700, color: "var(--blue)" }}>{qty}</div>
         </div>
-        <Sparkline up={up} />
       </div>
 
       {showSheet && (
@@ -587,7 +598,7 @@ const CustomTooltip = ({ active, payload, label }) => {
     </div>
   );
 };
-function GaugeCard({ percent, value, count, rows = [], loading = false, dateField = "datE_MODIFY" }) {
+function GaugeCard({ percent, percentLabel, value, count, rows = [], loading = false, dateField = "datE_MODIFY" }) {
   const [showSheet, setShowSheet] = useState(false);
   const mappedRows = useMemo(
     () =>
@@ -610,22 +621,26 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
     setShowSheet((prev) => !prev);
   };
 
-  const r = 54;
-  const circ = Math.PI * r; // semicirculo
-  const fill = (percent / 100) * circ;
+  const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  const displayPercent = percentLabel || `${safePercent.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}%`;
 
   return (
-    <Card style={{}}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+    <Card style={{}} padding="14px 24px 12px">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{"\u{1F3E0}"}</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16, color: "var(--blue)" }}>
+            <EmAndamentoIcon style={{ width: 16, height: 16, display: "block" }} />
+          </span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
         </div>
 
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 0" }}>
-        <svg width="130" height="72" viewBox="0 0 130 72">
+      <div style={{ display: "flex", justifyContent: "center", margin: "-2px 0 0" }}>
+        <svg width="130" height="66" viewBox="0 0 130 72" style={{ display: "block" }}>
          {/* Trilha */}
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
@@ -635,16 +650,16 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
   fill="none" stroke="#003a5d" strokeWidth="18" strokeLinecap="round"
-  strokeDasharray={`${(percent / 100) * 172} 172`}
+  strokeDasharray={`${(safePercent / 100) * 172} 172`}
 />
           {/* Texto % */}
           <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#003a5d">
-            {percent}%
+            {displayPercent}
           </text>
         </svg>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: -2 }}>
         <span
           onClick={handleValueCommand}
           title={hasRows ? "Clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
@@ -1655,6 +1670,8 @@ export default function DashboardPage() {
   const emAndamento = useKpiEmAndamento(negociosFiltrados);
   const aprovado = useKpiAprovado(negociosFiltrados);
   const emitido = useKpiEmitido(negociosFiltrados);
+  const descarte = useGraficoDescarte(negociosFiltrados);
+  const { quitados, descartados } = useKpiDescartes(descarte, abertura.qty);
 
   // visao volume por banco
   const bancos = useGraficoBancos(negociosFiltrados);
@@ -1664,9 +1681,6 @@ export default function DashboardPage() {
 
   // visao funil
   const pipeOperacional = useGraficoPipeOperacional(negociosFiltrados);
-
-  // visao descarte
-  const descarte = useGraficoDescarte(negociosFiltrados)
 
   //tabela clientes
   const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
@@ -1849,14 +1863,13 @@ export default function DashboardPage() {
       <RankingEmpreendimentosCard dataset={rankingEmpreendimentosDataset} showProposalCountLine />
         {/* KPI Cards */}
               
-     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12, flex: 1, minWidth: 0 }}>
+     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 12, flex: 1, minWidth: 0 }}>
   <KPICard
-    icon={"\u{1F4B0}"}
+    icon={<AberturaIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Abertura"
     value={loading ? "..." : abertura.formatted}
     qty={loading ? "-" : abertura.qty}
     delta=""
-    up={true}
     rows={abertura.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas em abertura"
@@ -1864,35 +1877,58 @@ export default function DashboardPage() {
   />
   <GaugeCard
     percent={emAndamento.percent}
-    value={emAndamento.formatted}
-    count={emAndamento.qty}
+    percentLabel={loading ? "" : emAndamento.delta}
+    value={loading ? "..." : emAndamento.formatted}
+    count={loading ? "-" : emAndamento.qty}
     rows={emAndamento.filtered ?? []}
     loading={loading}
     dateField="datE_MODIFY"
   />
   <KPICard
-    icon={"\u{1F3E2}"}
+    icon={<QuitadoIcon style={{ width: 16, height: 16, display: "block" }} />}
+    label="Quitados"
+    value={loading ? "..." : quitados.formatted}
+    qty={loading ? "-" : quitados.qty}
+    delta={loading ? "" : quitados.delta}
+    rows={quitados.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas quitadas"
+    dateField={["datE_MODIFY", "datE_CREATE"]}
+    iconBoxStyle={{ background: "rgba(226, 75, 74, 0.14)", color: "#B91C1C" }}
+  />
+  <KPICard
+    icon={<AprovadoIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Aprovado"
     value={loading ? "..." : aprovado.formatted}
     qty={loading ? "-" : aprovado.qty}
     delta={loading ? "" : aprovado.delta}
-    up={true}
     rows={aprovado.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas aprovadas"
     dateField={["uF_CRM_1741716991", "UF_CRM_1741716991"]}
   />
   <KPICard
-    icon={"\u2705"}
+    icon={<EmitidoIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Emitido"
     value={loading ? "..." : emitido.formatted}
     qty={loading ? "-" : emitido.qty}
    delta={loading ? "" : emitido.delta}
-    up={true}
     rows={emitido.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas emitidas"
     dateField={["uF_CRM_1741715854", "UF_CRM_1741715854"]}
+    iconBoxStyle={{ background: "rgba(34, 197, 94, 0.14)", color: "#15803D" }}
+  />
+  <KPICard
+    icon={<DescartadosIcon style={{ width: 16, height: 16, display: "block" }} />}
+    label="Descartados"
+    value={loading ? "..." : descartados.formatted}
+    qty={loading ? "-" : descartados.qty}
+    delta={loading ? "" : descartados.delta}
+    rows={descartados.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas descartadas"
+    dateField={["datE_MODIFY", "datE_CREATE"]}
   />
 </div>
       </div>

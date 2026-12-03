@@ -5,7 +5,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, Customized,
   PieChart, Pie,LabelList ,
 } from "recharts";
-import { Card, SectionHeader, Badge, Avatar, Sparkline, PageWrapper, Select } from "../components/shared";
+import { Card, SectionHeader, Badge, Avatar, PageWrapper, Select } from "../components/shared";
 import { kpiCards, monthlyRevenue, saleReport, recentActivities, 
   rentalApplications,emAndamentoGauge,descartePorMotivo, 
   unidadesFinalizacao,pipeOperacional 
@@ -20,6 +20,7 @@ import leJardinImg from "../assets/Imagens/LE JARDIN.png";
 import lodgeImg from "../assets/Imagens/Lodge.png";
 import maestroImg from "../assets/Imagens/maestro.png";
 import metropolitanBuenoImg from "../assets/Imagens/METROPOLITAN BUENO.png";
+import reservaAltoDaGloriaImg from "../assets/Imagens/RESERVA ALTO DA GLORIA.jpg";
 import urbanGardenImg from "../assets/Imagens/URBAN GARDEN.png";
 import wish675Img from "../assets/Imagens/WISH 675.png";
 
@@ -28,6 +29,7 @@ import { useKpiAbertura } from "../hooks/useKpiAbertura";
 import { useKpiEmAndamento } from "../hooks/useKpiEmAndamento";
 import { useKpiAprovado } from "../hooks/useKpiAprovado";
 import { useKpiEmitido } from "../hooks/useKpiEmitido";
+import { useKpiDescartes } from "../hooks/useKpiDescartes";
 import { useGraficoBancos } from "../hooks/useGraficoBancos";
 import { useGraficoPipe } from "../hooks/useGraficoPipe";
 import { useGraficoPipeOperacional } from "../hooks/useGraficoPipeOperacional";
@@ -37,6 +39,17 @@ import { useEmpreendimento } from "../hooks/useEmpreendimento";
 import { useUsuario } from "../hooks/useUsuario";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { resolveEtapaDisplayLabel } from "../utils/etapaLabels";
+import { ReactComponent as QuitadoIcon } from "../assets/icons/quitado.svg";
+import { ReactComponent as EmAndamentoIcon } from "../assets/icons/em-andamento.svg";
+import { ReactComponent as AprovadoIcon } from "../assets/icons/aprovado.svg";
+import { ReactComponent as AberturaIcon } from "../assets/icons/abertura.svg";
+import { ReactComponent as DescartadosIcon } from "../assets/icons/descartados.svg";
+import { ReactComponent as EmitidoIcon } from "../assets/icons/emitido.svg";
+import { ReactComponent as CalendarCheckIcon } from "../assets/icons/calendar-check.svg";
+import { ReactComponent as BathtubIcon } from "../assets/icons/bathtub.svg";
+import { ReactComponent as BedIcon } from "../assets/icons/bed.svg";
+import { ReactComponent as SquaresFourIcon } from "../assets/icons/squares-four.svg";
+import { ReactComponent as CarProfileIcon } from "../assets/icons/car-profile.svg";
 
 const PIPE_STAGE_CONFIG = [
   {stageId: "C26:NEW", label: "Lead" },
@@ -73,6 +86,13 @@ const BUILDING_BG_BY_BITRIX_ID = {
   "1154": urbanGardenImg,
   "1162": wish675Img,
   "1250": arteSquareHomeImg,
+  "1262": reservaAltoDaGloriaImg,
+};
+
+const EMPREENDIMENTO_FALLBACK_BY_ID = {
+  "1262": {
+    name: "RESERVA ALTO DA GLORIA",
+  },
 };
 
 const PIPE_STAGE_LABEL_BY_ID = PIPE_STAGE_CONFIG.reduce((acc, item) => {
@@ -179,11 +199,11 @@ function KPICard({
   value,
   qty,
   delta,
-  up,
   rows = [],
   loading = false,
   sheetTitle = "Propostas",
   dateField = "datE_MODIFY",
+  iconBoxStyle = {},
 }) {
   const [showSheet, setShowSheet] = useState(false);
   const mappedRows = useMemo(
@@ -212,17 +232,21 @@ function KPICard({
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{icon}</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16, ...iconBoxStyle }}>{icon}</span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
         </div>
-        <span style={{
-          fontSize: 11, fontWeight: 700,
-          color: up ? "var(--green-text)" : "var(--red-text)",
-          background: up ? "var(--green-light)" : "var(--red-light)",
-          borderRadius: 20, padding: "2px 8px",
-        }}>
-          {up ? "+" : "-"} {delta}
-        </span>
+        {delta ? (
+          <span style={{
+            fontSize: 11,
+            fontWeight: 700,
+            color: "var(--text-secondary)",
+            border: "1px solid var(--border-light)",
+            borderRadius: 20,
+            padding: "2px 8px",
+          }}>
+            {delta}
+          </span>
+        ) : null}
       </div>
 
       {/* Valor principal */}
@@ -244,13 +268,12 @@ function KPICard({
       {/* Divider */}
       <div style={{ height: 1, background: "var(--border-light)", margin: "6px 0" }} />
 
-      {/* Footer: quantidade + sparkline */}
+      {/* Footer: quantidade */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <div style={{ fontSize: 8, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Quantidade</div>
           <div style={{ fontSize: 12, fontWeight: 700, color: "var(--blue)" }}>{qty}</div>
         </div>
-        <Sparkline up={up} />
       </div>
 
       {showSheet && (
@@ -295,7 +318,7 @@ const CustomTooltip = ({ active, payload, label }) => {
     </div>
   );
 };
-function GaugeCard({ percent, value, count, rows = [], loading = false, dateField = "datE_MODIFY" }) {
+function GaugeCard({ percent, percentLabel, value, count, rows = [], loading = false, dateField = "datE_MODIFY" }) {
   const [showSheet, setShowSheet] = useState(false);
   const mappedRows = useMemo(
     () =>
@@ -318,22 +341,26 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
     setShowSheet((prev) => !prev);
   };
 
-  const r = 54;
-  const circ = Math.PI * r; // semicirculo
-  const fill = (percent / 100) * circ;
+  const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  const displayPercent = percentLabel || `${safePercent.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}%`;
 
   return (
-    <Card style={{}}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+    <Card style={{}} padding="14px 24px 12px">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 2 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16 }}>{"\u{1F3E0}"}</span>
+          <span style={{ background: "var(--blue-light)", borderRadius: 8, padding: "6px 8px", fontSize: 16, color: "var(--blue)" }}>
+            <EmAndamentoIcon style={{ width: 16, height: 16, display: "block" }} />
+          </span>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>Em andamento</span>
         </div>
 
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", margin: "4px 0 0" }}>
-        <svg width="130" height="72" viewBox="0 0 130 72">
+      <div style={{ display: "flex", justifyContent: "center", margin: "-2px 0 0" }}>
+        <svg width="130" height="66" viewBox="0 0 130 72" style={{ display: "block" }}>
          {/* Trilha */}
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
@@ -343,16 +370,16 @@ function GaugeCard({ percent, value, count, rows = [], loading = false, dateFiel
 <path
   d="M 10 70 A 55 55 0 0 1 120 70"
   fill="none" stroke="#003a5d" strokeWidth="18" strokeLinecap="round"
-  strokeDasharray={`${(percent / 100) * 172} 172`}
+  strokeDasharray={`${(safePercent / 100) * 172} 172`}
 />
           {/* Texto % */}
           <text x="65" y="62" textAnchor="middle" fontSize="18" fontWeight="700" fill="#003a5d">
-            {percent}%
+            {displayPercent}
           </text>
         </svg>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 6 }}>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: -2 }}>
         <span
           onClick={handleValueCommand}
           title={hasRows ? "Clique para abrir/fechar a planilha" : "Sem propostas para exibir"}
@@ -1276,6 +1303,8 @@ export default function DashboardPage() {
   const emAndamento = useKpiEmAndamento(negociosFiltrados);
   const aprovado = useKpiAprovado(negociosFiltrados);
   const emitido = useKpiEmitido(negociosFiltrados);
+  const descarte = useGraficoDescarte(negociosFiltrados);
+  const { quitados, descartados } = useKpiDescartes(descarte, abertura.qty);
 
   // visao volume por banco
   const bancos = useGraficoBancos(negociosFiltrados);
@@ -1286,26 +1315,25 @@ export default function DashboardPage() {
   // visao funil
   const pipeOperacional = useGraficoPipeOperacional(negociosFiltrados);
 
-  // visao descarte
-  const descarte = useGraficoDescarte(negociosFiltrados)
-
   //tabela clientes
   const clientesLimit = clientesExpanded ? Number.POSITIVE_INFINITY : 8;
   const clientes = useTabelaClientes(negociosFiltrados, clientesLimit);
   const clientesTodos = useTabelaClientes(negociosFiltrados, Number.POSITIVE_INFINITY);
   const canExpandClientes = (negociosFiltrados?.length || 0) > 8;
   const empreendimentoCard = useMemo(() => {
+    const fallback = EMPREENDIMENTO_FALLBACK_BY_ID[bitrixIdKey] || {};
     return {
-      name: empreendimento?.name || "",
-      address: empreendimento?.address || "",
+      name: empreendimento?.name || fallback.name || "",
+      address: empreendimento?.address || fallback.address || "",
       description: "SEM DESCRICAO",
-      area: empreendimento?.area || "",
-      rooms: empreendimento?.rooms || "",
-      suites: empreendimento?.suites || "",
-      garage: empreendimento?.garage || "",
-      link: empreendimento?.link || "#",
+      area: empreendimento?.area || fallback.area || "",
+      rooms: empreendimento?.rooms || fallback.rooms || "",
+      suites: empreendimento?.suites || fallback.suites || "",
+      dataHabiteSe: empreendimento?.dataHabiteSe || "Não informada",
+      garage: empreendimento?.garage || fallback.garage || "",
+      link: empreendimento?.link || fallback.link || "#",
     };
-  }, [empreendimento]);
+  }, [bitrixIdKey, empreendimento]);
 
   return (
     <PageWrapper>
@@ -1377,6 +1405,7 @@ export default function DashboardPage() {
       <Card style={{
         background: "linear-gradient(160deg, #003a5d 0%, #003a5d 55%, #003a5d 100%)",
         color: "white", minWidth: isMobile ? 0 : 550, width: isMobile ? "100%" : undefined,
+        height: isMobile ? "auto" : 360,
         display: "flex", flexDirection: "column", justifyContent: "space-between",
         overflow: "hidden", position: "relative",
         boxShadow: "0 4px 20px rgba(30,58,138,0.35)",
@@ -1406,18 +1435,17 @@ export default function DashboardPage() {
             {empreendimentoCard.description}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 8px" }}>
-            {[
-              { icon: <AreaIcon />,  label: empreendimentoCard.area   },
-              { icon: <BedIcon />,   label: empreendimentoCard.rooms  },
-              { icon: <CarIcon />,   label: empreendimentoCard.garage },
-              {icon: <SuiteIcon/>, label: empreendimentoCard.suites}
-            ].filter((s) => Boolean(s.label)).map(s => (
-              <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                <div style={{ opacity: 0.85, flexShrink: 0 }}>{s.icon}</div>
-                <span style={{ fontSize: 11, fontWeight: 500 }}>{s.label}</span>
-              </div>
-            ))}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 8px", alignItems: "start" }}>
+            <PropertyDetail icon={SquaresFourIcon} label={empreendimentoCard.area} />
+            <PropertyDetail icon={BedIcon} label={empreendimentoCard.rooms} />
+            <PropertyDetail icon={CarProfileIcon} label={empreendimentoCard.garage} />
+            <div style={{ display: "grid", gap: 10 }}>
+              <PropertyDetail icon={BathtubIcon} label={empreendimentoCard.suites} />
+              <PropertyDetail
+                icon={CalendarCheckIcon}
+                label={`Habite-se: ${empreendimentoCard.dataHabiteSe}`}
+              />
+            </div>
           </div>
         </div>
 
@@ -1434,14 +1462,13 @@ export default function DashboardPage() {
       </Card>
         {/* KPI Cards */}
               
-     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12, flex: 1, minWidth: 0 }}>
+     <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 12, flex: 1, minWidth: 0 }}>
   <KPICard
-    icon={"\u{1F4B0}"}
+    icon={<AberturaIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Abertura"
     value={loading ? "..." : abertura.formatted}
     qty={loading ? "-" : abertura.qty}
     delta=""
-    up={true}
     rows={abertura.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas em abertura"
@@ -1449,35 +1476,58 @@ export default function DashboardPage() {
   />
   <GaugeCard
     percent={emAndamento.percent}
-    value={emAndamento.formatted}
-    count={emAndamento.qty}
+    percentLabel={loading ? "" : emAndamento.delta}
+    value={loading ? "..." : emAndamento.formatted}
+    count={loading ? "-" : emAndamento.qty}
     rows={emAndamento.filtered ?? []}
     loading={loading}
     dateField="datE_MODIFY"
   />
   <KPICard
-    icon={"\u{1F3E2}"}
+    icon={<QuitadoIcon style={{ width: 16, height: 16, display: "block" }} />}
+    label="Quitados"
+    value={loading ? "..." : quitados.formatted}
+    qty={loading ? "-" : quitados.qty}
+    delta={loading ? "" : quitados.delta}
+    rows={quitados.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas quitadas"
+    dateField={["datE_MODIFY", "datE_CREATE"]}
+    iconBoxStyle={{ background: "rgba(226, 75, 74, 0.14)", color: "#B91C1C" }}
+  />
+  <KPICard
+    icon={<AprovadoIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Aprovado"
     value={loading ? "..." : aprovado.formatted}
     qty={loading ? "-" : aprovado.qty}
     delta={loading ? "" : aprovado.delta}
-    up={true}
     rows={aprovado.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas aprovadas"
     dateField={["uF_CRM_1741716991", "UF_CRM_1741716991"]}
   />
   <KPICard
-    icon={"\u2705"}
+    icon={<EmitidoIcon style={{ width: 16, height: 16, display: "block" }} />}
     label="Emitido"
     value={loading ? "..." : emitido.formatted}
     qty={loading ? "-" : emitido.qty}
    delta={loading ? "" : emitido.delta}
-    up={true}
     rows={emitido.filtered ?? []}
     loading={loading}
     sheetTitle="Propostas emitidas"
     dateField={["uF_CRM_1741715854", "UF_CRM_1741715854"]}
+    iconBoxStyle={{ background: "rgba(34, 197, 94, 0.14)", color: "#15803D" }}
+  />
+  <KPICard
+    icon={<DescartadosIcon style={{ width: 16, height: 16, display: "block" }} />}
+    label="Descartados"
+    value={loading ? "..." : descartados.formatted}
+    qty={loading ? "-" : descartados.qty}
+    delta={loading ? "" : descartados.delta}
+    rows={descartados.filtered ?? []}
+    loading={loading}
+    sheetTitle="Propostas descartadas"
+    dateField={["datE_MODIFY", "datE_CREATE"]}
   />
 </div>
       </div>
@@ -1533,26 +1583,19 @@ export default function DashboardPage() {
     </PageWrapper>
   );
 }
-const s = { width: 20, height: 20, fill: "none", stroke: "white", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
 
-function AreaIcon() {
-  return <svg viewBox="0 0 24 24" {...s}><path d="M3 3h7v7H3zM3 14h7v7H3zM14 3h7v7h-7z"/><path d="M14 17.5h3m0 0v-3m0 3 3.5-3.5"/></svg>;
+function PropertyDetail({ icon: Icon, label }) {
+  if (!label) return null;
+
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
+      <Icon
+        width={20}
+        height={20}
+        aria-hidden="true"
+        style={{ display: "block", opacity: 0.85, flexShrink: 0 }}
+      />
+      <span style={{ fontSize: 11, fontWeight: 500 }}>{label}</span>
+    </div>
+  );
 }
-function BedIcon() {
-  return <svg viewBox="0 0 24 24" {...s}><path d="M3 9V19M3 14h18M21 9v10M7 9a2 2 0 1 1 4 0"/><rect x="3" y="7" width="18" height="7" rx="1"/></svg>;
-}
-function SuiteIcon() {
-  return <svg viewBox="0 0 24 24" {...s}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v5m8-5v5"/></svg>;
-}
-function CarIcon() {
-  return <svg viewBox="0 0 24 24" {...s}><path d="M5 11l1.5-4.5h11L19 11"/><rect x="2" y="11" width="20" height="7" rx="1"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>;
-}
-
-
-
-
-
-
-
-
-

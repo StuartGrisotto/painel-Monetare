@@ -101,5 +101,8 @@ export async function fetchEmpreendimento(idBitrix) {
     suites: getFirstValueFromProperty(item, 182),
     garage: getFirstValueFromProperty(item, 184),
     link: getFirstValueFromProperty(item, 188),
+    // DATA_HABITE_SE é retornado como PROPERTY_190 pela lista do Bitrix.
+    dataHabiteSe: getFirstValueFromProperty(item, 190)
+      .replace(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/, "$3/$2/$1"),
   };
 }
